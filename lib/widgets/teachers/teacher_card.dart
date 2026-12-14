@@ -14,7 +14,9 @@ class TeacherCard extends StatelessWidget {
     required this.lessonsCount,
     this.freeFirstLesson = false,
     this.online = false,
+    this.inPerson = true,
     this.onTap,
+    this.onBook,
   });
 
   final String name;
@@ -25,7 +27,9 @@ class TeacherCard extends StatelessWidget {
   final int lessonsCount;
   final bool freeFirstLesson;
   final bool online;
+  final bool inPerson;
   final VoidCallback? onTap;
+  final VoidCallback? onBook;
 
   String get _initials {
     final parts = name.trim().split(' ');
@@ -120,16 +124,21 @@ class TeacherCard extends StatelessWidget {
               // Grad i online
               Row(
                 children: [
-                  const Icon(Icons.location_on_outlined,
-                      size: 15, color: AppColors.textMuted),
-                  const SizedBox(width: 3),
-                  SubtitleTextWidget(label: city, fontSize: 12),
-                  if (online) ...[
+                  if (inPerson) ...[
+                    const Icon(Icons.location_on_outlined,
+                        size: 15, color: AppColors.textMuted),
+                    const SizedBox(width: 3),
+                    SubtitleTextWidget(label: city, fontSize: 12),
                     const SizedBox(width: 12),
+                  ],
+                  if (online) ...[
                     const Icon(Icons.videocam_outlined,
                         size: 15, color: AppColors.textMuted),
                     const SizedBox(width: 3),
-                    const SubtitleTextWidget(label: "Online", fontSize: 12),
+                    SubtitleTextWidget(
+                      label: inPerson ? "Online" : "Samo online",
+                      fontSize: 12,
+                    ),
                   ],
                 ],
               ),
@@ -165,7 +174,7 @@ class TeacherCard extends StatelessWidget {
                     ),
                   ),
                   ElevatedButton(
-                    onPressed: onTap,
+                    onPressed: onBook ?? onTap,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,

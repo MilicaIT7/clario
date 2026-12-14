@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:clario/widgets/subtitle_text.dart';
 import 'package:clario/widgets/teachers/teacher_card.dart';
+import 'package:clario/consts/app_colors.dart';
+import 'package:clario/widgets/bookings/slot_picker_sheet.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -23,7 +25,9 @@ class _SearchScreenState extends State<SearchScreen> {
       "rating": 4.9,
       "lessons": 128,
       "free": true,
+      "inPerson": true,
       "online": true,
+      "hours": ["09:00", "11:00", "16:00", "17:30", "19:00"],
     },
     {
       "name": "Marko Ilić",
@@ -33,7 +37,9 @@ class _SearchScreenState extends State<SearchScreen> {
       "rating": 4.7,
       "lessons": 86,
       "free": false,
+      "inPerson": false,
       "online": true,
+      "hours": ["08:00", "12:00", "18:00", "20:00", "21:00"],
     },
     {
       "name": "Ana Kovačević",
@@ -43,7 +49,9 @@ class _SearchScreenState extends State<SearchScreen> {
       "rating": 5.0,
       "lessons": 54,
       "free": true,
+      "inPerson": true,
       "online": false,
+      "hours": ["10:00", "14:00", "15:30"],
     },
     {
       "name": "Stefan Jović",
@@ -53,7 +61,9 @@ class _SearchScreenState extends State<SearchScreen> {
       "rating": 4.6,
       "lessons": 37,
       "free": false,
+      "inPerson": true,
       "online": true,
+      "hours": ["09:30", "13:00", "17:00", "18:30"],
     },
   ];
 
@@ -123,7 +133,7 @@ class _SearchScreenState extends State<SearchScreen> {
                             const SizedBox(height: 12),
                         itemBuilder: (context, index) {
                           final t = results[index];
-                          return TeacherCard(
+                                                    return TeacherCard(
                             name: t["name"],
                             subjects: t["subjects"],
                             city: t["city"],
@@ -131,8 +141,29 @@ class _SearchScreenState extends State<SearchScreen> {
                             rating: t["rating"],
                             lessonsCount: t["lessons"],
                             freeFirstLesson: t["free"],
+                            inPerson: t["inPerson"],
                             online: t["online"],
                             onTap: () {},
+                            onBook: () async {
+                              await showModalBottomSheet(
+                                context: context,
+                                isScrollControlled: true,
+                                backgroundColor: AppColors.background,
+                                shape: const RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.vertical(
+                                    top: Radius.circular(24),
+                                  ),
+                                ),
+                                builder: (context) => SlotPickerSheet(
+                                  teacherName: t["name"],
+                                  price: t["price"],
+                                  hours: List<String>.from(t["hours"]),
+                                  inPerson: t["inPerson"],
+                                  online: t["online"],
+                                  freeFirstLesson: t["free"],
+                                ),
+                              );
+                            },
                           );
                         },
                       ),
