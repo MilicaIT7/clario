@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:clario/consts/app_colors.dart';
+import 'package:clario/screens/auth/login.dart';
 import 'package:clario/widgets/label_text.dart';
 import 'package:clario/widgets/profile_menu_tile.dart';
 import 'package:clario/widgets/subtitle_text.dart';
@@ -20,7 +21,7 @@ class ProfileScreen extends StatelessWidget {
             child: Padding(
               padding: EdgeInsets.only(bottom: 16),
               child: TitleTextWidget(
-                label: "Prijavi se da bi zakazivala časove",
+                label: "Prijavi se da zakažeš časove",
                 fontSize: 17,
               ),
             ),
@@ -127,7 +128,9 @@ class ProfileScreen extends StatelessWidget {
           // Dugme za prijavu
           Center(
             child: ElevatedButton.icon(
-              onPressed: () {},
+              onPressed: () {
+                Navigator.pushNamed(context, LoginScreen.routeName);
+              },
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,

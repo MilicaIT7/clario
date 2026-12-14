@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:clario/consts/app_colors.dart';
 
 class TitleTextWidget extends StatelessWidget {
@@ -21,7 +22,7 @@ class TitleTextWidget extends StatelessWidget {
       label,
       maxLines: maxLines,
       overflow: TextOverflow.ellipsis,
-      style: TextStyle(
+      style: GoogleFonts.playfairDisplay(
         fontSize: fontSize,
         color: color ?? AppColors.textDark,
         fontWeight: FontWeight.w600,

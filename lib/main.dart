@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:clario/consts/theme_data.dart';
+import 'package:clario/screens/auth/login.dart';
+import 'package:clario/screens/auth/register.dart';
 import 'package:clario/screens/root_screen.dart';
 
 void main() {
@@ -16,6 +18,11 @@ class MyApp extends StatelessWidget {
       title: 'Clario',
       theme: Styles.themeData(context: context),
       home: const RootScreen(),
+      routes: {
+        RootScreen.routeName: (context) => const RootScreen(),
+        LoginScreen.routeName: (context) => const LoginScreen(),
+        RegisterScreen.routeName: (context) => const RegisterScreen(),
+      },
     );
   }
 }

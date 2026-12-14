@@ -15,7 +15,6 @@ class _SearchScreenState extends State<SearchScreen> {
   late TextEditingController searchTextController;
   String searchText = "";
 
-  // Privremeni podaci (do commita sa modelima)
   final List<Map<String, dynamic>> teachers = [
     {
       "name": "Jelena Petrović",

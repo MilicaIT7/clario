@@ -11,7 +11,6 @@ class BookingsScreen extends StatelessWidget {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
 
-    // Privremeni podaci (do commita sa modelima)
     final upcoming = [
       BookingCard(
         teacherName: "Jelena Petrović",
