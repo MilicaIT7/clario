@@ -3,6 +3,7 @@ import 'package:clario/consts/theme_data.dart';
 import 'package:clario/screens/auth/login.dart';
 import 'package:clario/screens/auth/register.dart';
 import 'package:clario/screens/root_screen.dart';
+import 'package:clario/screens/search_screen.dart';
 
 void main() {
   runApp(const MyApp());
@@ -22,6 +23,7 @@ class MyApp extends StatelessWidget {
         RootScreen.routeName: (context) => const RootScreen(),
         LoginScreen.routeName: (context) => const LoginScreen(),
         RegisterScreen.routeName: (context) => const RegisterScreen(),
+        SearchScreen.routeName: (context) => const SearchScreen(),
       },
     );
   }

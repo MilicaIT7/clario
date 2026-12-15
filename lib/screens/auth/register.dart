@@ -7,6 +7,7 @@ import 'package:clario/screens/root_screen.dart';
 import 'package:clario/widgets/auth/image_picker_widget.dart';
 import 'package:clario/widgets/subtitle_text.dart';
 import 'package:clario/widgets/title_text.dart';
+import 'package:clario/services/my_app_functions.dart';
 
 class RegisterScreen extends StatefulWidget {
   static const routeName = "/RegisterScreen";
@@ -29,7 +30,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _formkey = GlobalKey<FormState>();
 
   Uint8List? _pickedImageBytes;
-  String _role = "student"; // "student" ili "teacher"
+  String _role = "student"; 
 
   @override
   void initState() {
@@ -100,7 +101,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 Center(
                   child: PickImageWidget(
                     imageBytes: _pickedImageBytes,
-                    function: _pickImage,
+                    function: () {
+                      MyAppFunctions.imagePickerDialog(
+                        context: context,
+                        galleryFCT: _pickImage,
+                        removeFCT: () {
+                          setState(() => _pickedImageBytes = null);
+                        },
+                      );
+                    },
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -134,12 +143,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 // Polja
                 Form(
                   key: _formkey,
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
                   child: Column(
                     children: [
                       // Ime i prezime
                       TextFormField(
                         controller: _nameController,
+                        autovalidateMode: AutovalidateMode.onUserInteraction,
                         focusNode: _nameFocusNode,
                         textInputAction: TextInputAction.next,
                         keyboardType: TextInputType.name,
@@ -156,6 +165,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       // Email
                       TextFormField(
                         controller: _emailController,
+                        autovalidateMode: AutovalidateMode.onUserInteraction,
                         focusNode: _emailFocusNode,
                         textInputAction: TextInputAction.next,
                         keyboardType: TextInputType.emailAddress,
@@ -180,6 +190,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       // Lozinka
                       TextFormField(
                         controller: _passwordController,
+                        autovalidateMode: AutovalidateMode.onUserInteraction,
                         focusNode: _passwordFocusNode,
                         textInputAction: TextInputAction.next,
                         obscureText: obscureText,
@@ -206,6 +217,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       // Ponovi lozinku
                       TextFormField(
                         controller: _repeatPasswordController,
+                        autovalidateMode: AutovalidateMode.onUserInteraction,
                         focusNode: _repeatPasswordFocusNode,
                         textInputAction: TextInputAction.done,
                         obscureText: obscureText,

@@ -3,6 +3,7 @@ import 'package:clario/consts/app_colors.dart';
 import 'package:clario/widgets/label_text.dart';
 import 'package:clario/widgets/subtitle_text.dart';
 import 'package:clario/widgets/title_text.dart';
+import 'package:clario/services/my_app_functions.dart';
 
 class SlotPickerSheet extends StatefulWidget {
   const SlotPickerSheet({
@@ -260,7 +261,16 @@ class _SlotPickerSheetState extends State<SlotPickerSheet> {
                 ElevatedButton(
                   onPressed: _selectedHour == null
                       ? null
-                      : () => Navigator.pop(context),
+                      : () {
+                          MyAppFunctions.showErrorOrWarningDialog(
+                            context: context,
+                            isError: false,
+                            subtitle:
+                                "Zakazati čas kod ${widget.teacherName} u $_selectedHour?",
+                            confirmText: "Zakaži",
+                            fct: () => Navigator.pop(context),
+                          );
+                        },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,

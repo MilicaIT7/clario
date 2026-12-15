@@ -72,12 +72,12 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 32),
                 Form(
                   key: _formkey,
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
                   child: Column(
                     children: [
                       // Email
                       TextFormField(
                         controller: _emailController,
+                        autovalidateMode: AutovalidateMode.onUserInteraction,
                         focusNode: _emailFocusNode,
                         textInputAction: TextInputAction.next,
                         keyboardType: TextInputType.emailAddress,
@@ -102,6 +102,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       // Lozinka
                       TextFormField(
                         controller: _passwordController,
+                        autovalidateMode: AutovalidateMode.onUserInteraction,
                         focusNode: _passwordFocusNode,
                         textInputAction: TextInputAction.done,
                         obscureText: obscureText,

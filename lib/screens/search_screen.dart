@@ -5,6 +5,7 @@ import 'package:clario/consts/app_colors.dart';
 import 'package:clario/widgets/bookings/slot_picker_sheet.dart';
 
 class SearchScreen extends StatefulWidget {
+  static const routeName = "/SearchScreen";
   const SearchScreen({super.key});
 
   @override
