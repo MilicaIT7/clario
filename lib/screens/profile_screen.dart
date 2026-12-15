@@ -5,6 +5,7 @@ import 'package:clario/widgets/label_text.dart';
 import 'package:clario/widgets/profile_menu_tile.dart';
 import 'package:clario/widgets/subtitle_text.dart';
 import 'package:clario/widgets/title_text.dart';
+import 'package:clario/screens/inner_screen/viewed_recently.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -104,7 +105,9 @@ class ProfileScreen extends StatelessWidget {
           ProfileMenuTile(
             icon: Icons.history_rounded,
             text: "Nedavno pregledani",
-            function: () {},
+            function: () {
+              Navigator.pushNamed(context, ViewedRecentlyScreen.routeName);
+            },
           ),
           ProfileMenuTile(
             icon: Icons.menu_book_outlined,
