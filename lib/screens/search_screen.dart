@@ -6,6 +6,7 @@ import 'package:clario/screens/inner_screen/teacher_details.dart';
 import 'package:clario/widgets/bookings/slot_picker_sheet.dart';
 import 'package:clario/widgets/subtitle_text.dart';
 import 'package:clario/widgets/teachers/teacher_card.dart';
+import 'package:clario/providers/viewed_recently_provider.dart';
 
 class SearchScreen extends StatefulWidget {
   static const routeName = "/SearchScreen";
@@ -253,6 +254,9 @@ class _SearchScreenState extends State<SearchScreen> {
                           inPerson: t.inPerson,
                           online: t.online,
                           onTap: () {
+                            Provider.of<ViewedRecentlyProvider>(context,
+                                    listen: false)
+                                .addViewedTeacher(teacherId: t.id);
                             Navigator.pushNamed(
                               context,
                               TeacherDetailsScreen.routeName,

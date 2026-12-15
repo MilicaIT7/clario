@@ -10,6 +10,7 @@ import 'package:clario/widgets/label_text.dart';
 import 'package:clario/widgets/profile_menu_tile.dart';
 import 'package:clario/widgets/subtitle_text.dart';
 import 'package:clario/widgets/title_text.dart';
+import 'package:clario/screens/bookings_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -61,7 +62,9 @@ class ProfileScreen extends StatelessWidget {
             ProfileMenuTile(
               icon: Icons.calendar_month_outlined,
               text: "Moji časovi",
-              function: () {},
+              function: () {
+                Navigator.pushNamed(context, BookingsScreen.routeName);
+              },
             ),
           if (user == null || user.role == "student")
             ProfileMenuTile(

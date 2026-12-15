@@ -1,46 +1,56 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:clario/consts/app_colors.dart';
+import 'package:clario/models/booking_model.dart';
+import 'package:clario/models/teacher_model.dart';
+import 'package:clario/providers/bookings_provider.dart';
+import 'package:clario/providers/user_provider.dart';
+import 'package:clario/screens/auth/login.dart';
+import 'package:clario/services/my_app_functions.dart';
 import 'package:clario/widgets/label_text.dart';
 import 'package:clario/widgets/subtitle_text.dart';
 import 'package:clario/widgets/title_text.dart';
-import 'package:clario/services/my_app_functions.dart';
-import 'package:clario/models/teacher_model.dart';
 
 class SlotPickerSheet extends StatefulWidget {
-  const SlotPickerSheet({
-    super.key,
-    required this.teacherName,
-    required this.price,
-    required this.hours,
-    this.inPerson = true,
-    this.online = false,
-    this.freeFirstLesson = false,
-  });
+  const SlotPickerSheet({super.key, required this.teacher});
 
-  final String teacherName;
-  final int price;
-  final List<String> hours; // satnice koje profesor nudi
-  final bool inPerson; // drži časove uživo
-  final bool online; // drži časove online
-  final bool freeFirstLesson;
+  final TeacherModel teacher;
 
-  // Otvara panel za zakazivanje za datog profesora
-  static Future<void> show(BuildContext context, TeacherModel teacher) {
-    return showModalBottomSheet(
+  // Otvara panel za zakazivanje, uz proveru ko je prijavljen
+  static Future<void> show(BuildContext context, TeacherModel teacher) async {
+    final user = Provider.of<UserProvider>(context, listen: false).getUser;
+
+    // Gost mora prvo da se prijavi
+    if (user == null) {
+      await MyAppFunctions.showErrorOrWarningDialog(
+        context: context,
+        isError: false,
+        subtitle: "Prijavi se da zakažeš čas.",
+        confirmText: "Prijavi se",
+        fct: () => Navigator.pushNamed(context, LoginScreen.routeName),
+      );
+      return;
+    }
+
+    // Profesori i admin ne zakazuju časove
+    if (user.role != "student") {
+      await MyAppFunctions.showErrorOrWarningDialog(
+        context: context,
+        subtitle: "Časove mogu da zakazuju samo učenici.",
+        fct: () {},
+      );
+      return;
+    }
+
+    if (!context.mounted) return;
+    await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.background,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (context) => SlotPickerSheet(
-        teacherName: teacher.name,
-        price: teacher.price,
-        hours: teacher.hours,
-        inPerson: teacher.inPerson,
-        online: teacher.online,
-        freeFirstLesson: teacher.freeFirstLesson,
-      ),
+      builder: (context) => SlotPickerSheet(teacher: teacher),
     );
   }
 
@@ -57,6 +67,10 @@ class _SlotPickerSheetState extends State<SlotPickerSheet> {
   int _selectedDay = 0;
   String? _selectedHour;
   late bool _isOnline;
+  late String _subject;
+  String _payment = "Lično";
+
+  TeacherModel get t => widget.teacher;
 
   @override
   void initState() {
@@ -65,7 +79,8 @@ class _SlotPickerSheetState extends State<SlotPickerSheet> {
     final today = DateTime(now.year, now.month, now.day);
     _nextDays = List.generate(7, (i) => today.add(Duration(days: i)));
     // Ako profesor ne drži časove uživo, odmah je izabrano online
-    _isOnline = !widget.inPerson;
+    _isOnline = !t.inPerson;
+    _subject = t.subjects.first;
   }
 
   DateTime _slotDate(int dayIndex, String hour) {
@@ -76,20 +91,78 @@ class _SlotPickerSheetState extends State<SlotPickerSheet> {
     ));
   }
 
-  // Privremeno: neki termini su "zauzeti" (do commita sa modelima)
-  bool _isTaken(int dayIndex, String hour) {
-    final h = widget.hours.indexOf(hour);
-    return (dayIndex + h + widget.teacherName.length) % 4 == 0;
+  // Privremeno: neki termini su "zauzeti" kod drugih učenika
+  bool _isMockTaken(int dayIndex, String hour) {
+    final h = t.hours.indexOf(hour);
+    return (dayIndex + h + t.name.length) % 4 == 0;
   }
 
   bool _isPast(int dayIndex, String hour) {
     return _slotDate(dayIndex, hour).isBefore(DateTime.now());
   }
 
+  void _confirm(bool isFree) {
+    final bookingsProvider =
+        Provider.of<BookingsProvider>(context, listen: false);
+    final messenger = ScaffoldMessenger.of(context);
+
+    MyAppFunctions.showErrorOrWarningDialog(
+      context: context,
+      isError: false,
+      subtitle: "Zakazati čas ($_subject) kod ${t.name} u $_selectedHour?",
+      confirmText: "Zakaži",
+      fct: () {
+        bookingsProvider.addBooking(
+          BookingModel(
+            id: DateTime.now().microsecondsSinceEpoch.toString(),
+            teacherId: t.id,
+            teacherName: t.name,
+            subject: _subject,
+            date: _slotDate(_selectedDay, _selectedHour!),
+            durationMinutes: 60,
+            online: _isOnline,
+            location: _isOnline ? null : t.city,
+            price: isFree ? 0 : t.price,
+            paymentMethod: isFree ? null : _payment,
+            status: "Zakazan",
+          ),
+        );
+        Navigator.pop(context);
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text("Čas je zakazan. Vidi ga u „Moji časovi”."),
+            backgroundColor: AppColors.textDark,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _sectionTitle(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: SubtitleTextWidget(
+        label: text,
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final bookingsProvider = Provider.of<BookingsProvider>(context);
+    // Besplatan je samo prvi čas kod ovog profesora
+    final isFree = t.freeFirstLesson && !bookingsProvider.hasBookedWith(t.id);
+
+    bool isDisabled(String hour) =>
+        _isMockTaken(_selectedDay, hour) ||
+        _isPast(_selectedDay, hour) ||
+        bookingsProvider.isSlotTaken(t.id, _slotDate(_selectedDay, hour));
+
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -110,16 +183,28 @@ class _SlotPickerSheetState extends State<SlotPickerSheet> {
 
             const LabelTextWidget(label: "Zakazivanje časa"),
             const SizedBox(height: 4),
-            TitleTextWidget(label: widget.teacherName, fontSize: 20),
+            TitleTextWidget(label: t.name, fontSize: 20),
             const SizedBox(height: 18),
 
+            // Predmet (samo ako profesor predaje više predmeta)
+            if (t.subjects.length > 1) ...[
+              _sectionTitle("Predmet"),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: t.subjects
+                    .map((s) => _OptionChip(
+                          label: s,
+                          selected: _subject == s,
+                          onTap: () => setState(() => _subject = s),
+                        ))
+                    .toList(),
+              ),
+              const SizedBox(height: 18),
+            ],
+
             // Dani
-            const SubtitleTextWidget(
-              label: "Izaberi dan",
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-            ),
-            const SizedBox(height: 8),
+            _sectionTitle("Izaberi dan"),
             SizedBox(
               height: 68,
               child: ListView.separated(
@@ -178,18 +263,12 @@ class _SlotPickerSheetState extends State<SlotPickerSheet> {
             const SizedBox(height: 18),
 
             // Termini
-            const SubtitleTextWidget(
-              label: "Slobodni termini",
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-            ),
-            const SizedBox(height: 8),
+            _sectionTitle("Slobodni termini"),
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: widget.hours.map((hour) {
-                final disabled =
-                    _isTaken(_selectedDay, hour) || _isPast(_selectedDay, hour);
+              children: t.hours.map((hour) {
+                final disabled = isDisabled(hour);
                 final selected = _selectedHour == hour;
                 return GestureDetector(
                   onTap: disabled
@@ -229,26 +308,21 @@ class _SlotPickerSheetState extends State<SlotPickerSheet> {
             ),
             const SizedBox(height: 18),
 
-            // Način održavanja – prikazuju se samo opcije koje profesor nudi
-            const SubtitleTextWidget(
-              label: "Način održavanja",
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-            ),
-            const SizedBox(height: 8),
-            Row(
+            // Način održavanja
+            _sectionTitle("Način održavanja"),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
-                if (widget.inPerson)
-                  _ModeChip(
+                if (t.inPerson)
+                  _OptionChip(
                     label: "Uživo",
                     icon: Icons.location_on_outlined,
                     selected: !_isOnline,
                     onTap: () => setState(() => _isOnline = false),
                   ),
-                if (widget.inPerson && widget.online)
-                  const SizedBox(width: 8),
-                if (widget.online)
-                  _ModeChip(
+                if (t.online)
+                  _OptionChip(
                     label: "Online",
                     icon: Icons.videocam_outlined,
                     selected: _isOnline,
@@ -256,7 +330,32 @@ class _SlotPickerSheetState extends State<SlotPickerSheet> {
                   ),
               ],
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 18),
+
+            // Način plaćanja (ne treba za besplatan čas)
+            if (!isFree) ...[
+              _sectionTitle("Način plaćanja"),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _OptionChip(
+                    label: "Lično",
+                    icon: Icons.payments_outlined,
+                    selected: _payment == "Lično",
+                    onTap: () => setState(() => _payment = "Lično"),
+                  ),
+                  _OptionChip(
+                    label: "PayPal",
+                    icon: Icons.account_balance_wallet_outlined,
+                    selected: _payment == "PayPal",
+                    onTap: () => setState(() => _payment = "PayPal"),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+            ],
+            const SizedBox(height: 2),
 
             // Cena i dugme
             Row(
@@ -265,11 +364,12 @@ class _SlotPickerSheetState extends State<SlotPickerSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const SubtitleTextWidget(label: "Cena", fontSize: 12),
+                      SubtitleTextWidget(
+                        label: isFree ? "Prvi čas kod profesora" : "Cena",
+                        fontSize: 12,
+                      ),
                       Text(
-                        widget.freeFirstLesson
-                            ? "Besplatno"
-                            : "${widget.price} RSD",
+                        isFree ? "Besplatno" : "${t.price} RSD",
                         style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w600,
@@ -280,18 +380,8 @@ class _SlotPickerSheetState extends State<SlotPickerSheet> {
                   ),
                 ),
                 ElevatedButton(
-                  onPressed: _selectedHour == null
-                      ? null
-                      : () {
-                          MyAppFunctions.showErrorOrWarningDialog(
-                            context: context,
-                            isError: false,
-                            subtitle:
-                                "Zakazati čas kod ${widget.teacherName} u $_selectedHour?",
-                            confirmText: "Zakaži",
-                            fct: () => Navigator.pop(context),
-                          );
-                        },
+                  onPressed:
+                      _selectedHour == null ? null : () => _confirm(isFree),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
@@ -318,16 +408,16 @@ class _SlotPickerSheetState extends State<SlotPickerSheet> {
   }
 }
 
-class _ModeChip extends StatelessWidget {
-  const _ModeChip({
+class _OptionChip extends StatelessWidget {
+  const _OptionChip({
     required this.label,
-    required this.icon,
     required this.selected,
     required this.onTap,
+    this.icon,
   });
 
   final String label;
-  final IconData icon;
+  final IconData? icon;
   final bool selected;
   final VoidCallback onTap;
 
@@ -347,12 +437,14 @@ class _ModeChip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              icon,
-              size: 16,
-              color: selected ? AppColors.primary : AppColors.textMuted,
-            ),
-            const SizedBox(width: 6),
+            if (icon != null) ...[
+              Icon(
+                icon,
+                size: 16,
+                color: selected ? AppColors.primary : AppColors.textMuted,
+              ),
+              const SizedBox(width: 6),
+            ],
             Text(
               label,
               style: TextStyle(

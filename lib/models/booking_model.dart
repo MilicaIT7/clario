@@ -8,6 +8,7 @@ class BookingModel {
   final bool online;
   final String? location;
   final int price; // 0 = besplatan čas
+  final String? paymentMethod; // "Lično", "PayPal" ili null za besplatan
   String status; // "Zakazan", "Održan", "Otkazan"
   String? materialUrl;
 
@@ -21,6 +22,7 @@ class BookingModel {
     required this.online,
     this.location,
     required this.price,
+    this.paymentMethod,
     required this.status,
     this.materialUrl,
   });

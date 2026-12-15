@@ -19,4 +19,9 @@ class ViewedRecentlyProvider with ChangeNotifier {
     );
     notifyListeners();
   }
+
+  void clearViewed() {
+    _viewedItems.clear();
+    notifyListeners();
+  }
 }

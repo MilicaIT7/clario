@@ -10,6 +10,7 @@ import 'package:clario/widgets/label_text.dart';
 import 'package:clario/widgets/teachers/new_teacher_card.dart';
 import 'package:clario/widgets/teachers/subject_rounded_widget.dart';
 import 'package:clario/widgets/title_text.dart';
+import 'package:clario/providers/viewed_recently_provider.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -286,6 +287,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     price: t.price,
                     freeFirstLesson: t.freeFirstLesson,
                     onTap: () {
+                      Provider.of<ViewedRecentlyProvider>(context,
+                              listen: false)
+                          .addViewedTeacher(teacherId: t.id);
                       Navigator.pushNamed(
                         context,
                         TeacherDetailsScreen.routeName,

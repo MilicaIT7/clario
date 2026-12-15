@@ -17,7 +17,7 @@ class BookingsProvider with ChangeNotifier {
       date: _day(1, 17),
       durationMinutes: 60,
       online: false,
-      location: "Bulevar oslobođenja 45, Novi Sad",
+      location: "Novi Sad",
       price: 0,
       status: "Zakazan",
     ),
@@ -30,6 +30,7 @@ class BookingsProvider with ChangeNotifier {
       durationMinutes: 45,
       online: true,
       price: 1200,
+      paymentMethod: "PayPal",
       status: "Zakazan",
     ),
     BookingModel(
@@ -40,8 +41,9 @@ class BookingsProvider with ChangeNotifier {
       date: _day(-4, 14),
       durationMinutes: 90,
       online: false,
-      location: "Narodnog fronta 12, Novi Sad",
+      location: "Novi Sad",
       price: 2000,
+      paymentMethod: "Lično",
       status: "Održan",
       materialUrl: "https://docs.google.com/document/d/clario-java-osnove",
     ),
@@ -53,8 +55,9 @@ class BookingsProvider with ChangeNotifier {
       date: _day(-9, 13),
       durationMinutes: 60,
       online: false,
-      location: "Obrenićeva 10, Niš",
+      location: "Niš",
       price: 1300,
+      paymentMethod: "Lično",
       status: "Otkazan",
     ),
   ];
@@ -79,5 +82,34 @@ class BookingsProvider with ChangeNotifier {
         .toList();
     list.sort((a, b) => b.date.compareTo(a.date));
     return list;
+  }
+
+  // Da li je učenik već imao čas kod ovog profesora
+  bool hasBookedWith(String teacherId) {
+    return _bookings
+        .any((b) => b.teacherId == teacherId && b.status != "Otkazan");
+  }
+
+  // Da li je termin kod profesora već zauzet
+  bool isSlotTaken(String teacherId, DateTime date) {
+    return _bookings.any((b) =>
+        b.teacherId == teacherId &&
+        b.status == "Zakazan" &&
+        b.date.isAtSameMomentAs(date));
+  }
+
+  void addBooking(BookingModel booking) {
+    _bookings.add(booking);
+    notifyListeners();
+  }
+
+  void cancelBooking(String bookingId) {
+    for (final b in _bookings) {
+      if (b.id == bookingId) {
+        b.status = "Otkazan";
+        break;
+      }
+    }
+    notifyListeners();
   }
 }

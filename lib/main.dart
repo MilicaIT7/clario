@@ -11,6 +11,7 @@ import 'package:clario/screens/inner_screen/teacher_details.dart';
 import 'package:clario/screens/inner_screen/viewed_recently.dart';
 import 'package:clario/screens/root_screen.dart';
 import 'package:clario/screens/search_screen.dart';
+import 'package:clario/screens/bookings_screen.dart';
 
 void main() {
   runApp(const MyApp());
@@ -42,6 +43,7 @@ class MyApp extends StatelessWidget {
               const TeacherDetailsScreen(),
           ViewedRecentlyScreen.routeName: (context) =>
               const ViewedRecentlyScreen(),
+          BookingsScreen.routeName: (context) => const BookingsScreen(),
         },
       ),
     );

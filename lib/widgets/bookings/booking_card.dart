@@ -16,6 +16,7 @@ class BookingCard extends StatelessWidget {
     this.location,
     this.hasMaterial = false,
     this.onTap,
+    this.onCancel,
   });
 
   final String teacherName;
@@ -28,6 +29,7 @@ class BookingCard extends StatelessWidget {
   final String status; // "Zakazan", "Održan", "Otkazan"
   final bool hasMaterial;
   final VoidCallback? onTap;
+  final VoidCallback? onCancel; // ako postoji, prikazuje se "Otkaži čas"
 
   static const List<String> _days = [
     "Pon", "Uto", "Sre", "Čet", "Pet", "Sub", "Ned"
@@ -216,6 +218,23 @@ class BookingCard extends StatelessWidget {
                   ),
                 ],
               ),
+
+              // Otkazivanje (samo za predstojeće časove)
+              if (onCancel != null) ...[
+                const SizedBox(height: 8),
+                const Divider(height: 1, color: AppColors.border),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: onCancel,
+                    style: TextButton.styleFrom(
+                      foregroundColor: const Color(0xFF9A3B33),
+                    ),
+                    icon: const Icon(Icons.close_rounded, size: 16),
+                    label: const Text("Otkaži čas"),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
