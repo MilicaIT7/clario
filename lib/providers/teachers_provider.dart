@@ -112,4 +112,41 @@ class TeachersProvider with ChangeNotifier {
       return name.contains(query) || subjects.contains(query);
     }).toList();
   }
+
+    // Svi predmeti koje profesori predaju (za filtere)
+  List<String> get allSubjects {
+    final set = <String>{};
+    for (final t in _teachers) {
+      set.addAll(t.subjects);
+    }
+    final list = set.toList();
+    list.sort();
+    return list;
+  }
+
+  // Svi gradovi u kojima se drže časovi uživo (za filtere)
+  List<String> get allCities {
+    final set = <String>{};
+    for (final t in _teachers) {
+      if (t.inPerson) set.add(t.city);
+    }
+    final list = set.toList();
+    list.sort();
+    return list;
+  }
+
+  // Pretraga + filteri zajedno
+  List<TeacherModel> filterTeachers({
+    String query = "",
+    String? subject,
+    String? city,
+    bool onlyOnline = false,
+  }) {
+    return searchQuery(query).where((t) {
+      if (subject != null && !t.subjects.contains(subject)) return false;
+      if (city != null && (!t.inPerson || t.city != city)) return false;
+      if (onlyOnline && !t.online) return false;
+      return true;
+    }).toList();
+  }
 }

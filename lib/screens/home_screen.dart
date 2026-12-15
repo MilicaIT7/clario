@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:clario/consts/app_colors.dart';
 import 'package:clario/providers/teachers_provider.dart';
 import 'package:clario/screens/inner_screen/teacher_details.dart';
 import 'package:clario/screens/search_screen.dart';
+import 'package:clario/services/assets_manager.dart';
 import 'package:clario/widgets/label_text.dart';
 import 'package:clario/widgets/teachers/new_teacher_card.dart';
 import 'package:clario/widgets/teachers/subject_rounded_widget.dart';
@@ -18,6 +20,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   late PageController _bannerController;
+  Timer? _bannerTimer;
   int _bannerIndex = 0;
 
   final List<Map<String, dynamic>> banners = [
@@ -25,6 +28,7 @@ class _HomeScreenState extends State<HomeScreen> {
       "title": "Prvi čas besplatan",
       "subtitle": "Kod profesora sa oznakom besplatnog časa",
       "icon": Icons.card_giftcard_rounded,
+      "image": "${AssetsManager.imagePath}/banner_free.png",
       "bg": AppColors.primary,
       "fg": Colors.white,
     },
@@ -32,6 +36,7 @@ class _HomeScreenState extends State<HomeScreen> {
       "title": "Uči od kuće",
       "subtitle": "Online časovi iz svih predmeta",
       "icon": Icons.laptop_mac_rounded,
+      "image": "${AssetsManager.imagePath}/banner_online.png",
       "bg": AppColors.textDark,
       "fg": Colors.white,
     },
@@ -39,29 +44,43 @@ class _HomeScreenState extends State<HomeScreen> {
       "title": "Spremi prijemni",
       "subtitle": "Pripreme za prijemni i kontrolne",
       "icon": Icons.auto_stories_outlined,
+      "image": "${AssetsManager.imagePath}/banner_exam.png",
       "bg": AppColors.primaryTint,
       "fg": AppColors.onPrimaryTint,
     },
   ];
 
+  // "label" se prikazuje, "value" mora da se poklapa sa predmetom profesora
   final List<Map<String, dynamic>> subjects = [
-    {"name": "Matematika", "icon": Icons.calculate_outlined},
-    {"name": "Fizika", "icon": Icons.bolt_outlined},
-    {"name": "Engleski", "icon": Icons.translate_rounded},
-    {"name": "Programiranje", "icon": Icons.code_rounded},
-    {"name": "Hemija", "icon": Icons.science_outlined},
-    {"name": "Biologija", "icon": Icons.eco_outlined},
-    {"name": "Srpski", "icon": Icons.menu_book_outlined},
+    {"label": "Matematika", "value": "Matematika", "icon": Icons.calculate_outlined},
+    {"label": "Fizika", "value": "Fizika", "icon": Icons.bolt_outlined},
+    {"label": "Engleski", "value": "Engleski jezik", "icon": Icons.translate_rounded},
+    {"label": "Programiranje", "value": "Programiranje", "icon": Icons.code_rounded},
+    {"label": "Hemija", "value": "Hemija", "icon": Icons.science_outlined},
+    {"label": "Biologija", "value": "Biologija", "icon": Icons.eco_outlined},
+    {"label": "Srpski", "value": "Srpski jezik", "icon": Icons.menu_book_outlined},
   ];
 
   @override
   void initState() {
     _bannerController = PageController(viewportFraction: 0.92);
+
+    // Baner se sam pomera svake 4 sekunde
+    _bannerTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (!_bannerController.hasClients) return;
+      final next = (_bannerIndex + 1) % banners.length;
+      _bannerController.animateToPage(
+        next,
+        duration: const Duration(milliseconds: 500),
+        curve: Curves.easeInOut,
+      );
+    });
     super.initState();
   }
 
   @override
   void dispose() {
+    _bannerTimer?.cancel();
     _bannerController.dispose();
     super.dispose();
   }
@@ -127,7 +146,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   return Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     child: Container(
-                      padding: const EdgeInsets.all(18),
+                      padding: const EdgeInsets.fromLTRB(18, 14, 12, 14),
                       decoration: BoxDecoration(
                         color: b["bg"],
                         borderRadius: BorderRadius.circular(20),
@@ -156,10 +175,21 @@ class _HomeScreenState extends State<HomeScreen> {
                               ],
                             ),
                           ),
-                          Icon(
-                            b["icon"],
-                            size: 56,
-                            color: (b["fg"] as Color).withValues(alpha: 0.9),
+                          // Ilustracija ako postoji, inače ikonica
+                          SizedBox(
+                            width: 100,
+                            height: 100,
+                            child: Image.asset(
+                              b["image"],
+                              fit: BoxFit.contain,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  Icon(
+                                b["icon"],
+                                size: 56,
+                                color:
+                                    (b["fg"] as Color).withValues(alpha: 0.9),
+                              ),
+                            ),
                           ),
                         ],
                       ),
@@ -205,9 +235,15 @@ class _HomeScreenState extends State<HomeScreen> {
                 itemBuilder: (context, index) {
                   final s = subjects[index];
                   return SubjectRoundedWidget(
-                    name: s["name"],
+                    name: s["label"],
                     icon: s["icon"],
-                    onTap: () {},
+                    onTap: () {
+                      Navigator.pushNamed(
+                        context,
+                        SearchScreen.routeName,
+                        arguments: s["value"],
+                      );
+                    },
                   );
                 },
               ),
