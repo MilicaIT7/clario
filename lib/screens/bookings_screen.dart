@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:clario/consts/app_colors.dart';
+import 'package:clario/models/booking_model.dart';
+import 'package:clario/providers/bookings_provider.dart';
+import 'package:clario/screens/search_screen.dart';
 import 'package:clario/widgets/bookings/booking_card.dart';
 import 'package:clario/widgets/empty_state.dart';
 
@@ -8,61 +12,7 @@ class BookingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-
-    final upcoming = [
-      BookingCard(
-        teacherName: "Jelena Petrović",
-        subject: "Matematika",
-        date: today.add(const Duration(days: 1, hours: 17)),
-        durationMinutes: 60,
-        online: false,
-        location: "Bulevar oslobođenja 45, Novi Sad",
-        price: 0,
-        status: "Zakazan",
-        onTap: () {},
-      ),
-      BookingCard(
-        teacherName: "Marko Ilić",
-        subject: "Engleski jezik",
-        date: today.add(const Duration(days: 3, hours: 18, minutes: 30)),
-        durationMinutes: 45,
-        online: true,
-        price: 1200,
-        status: "Zakazan",
-        onTap: () {},
-      ),
-    ];
-
-    final past = [
-      BookingCard(
-        teacherName: "Ana Kovačević",
-        subject: "Programiranje",
-        date: today.subtract(const Duration(days: 4)).add(
-              const Duration(hours: 16),
-            ),
-        durationMinutes: 90,
-        online: true,
-        price: 2000,
-        status: "Održan",
-        hasMaterial: true,
-        onTap: () {},
-      ),
-      BookingCard(
-        teacherName: "Stefan Jović",
-        subject: "Hemija",
-        date: today.subtract(const Duration(days: 9)).add(
-              const Duration(hours: 12),
-            ),
-        durationMinutes: 60,
-        online: false,
-        location: "Obrenićeva 10, Niš",
-        price: 1300,
-        status: "Otkazan",
-        onTap: () {},
-      ),
-    ];
+    final bookingsProvider = Provider.of<BookingsProvider>(context);
 
     return DefaultTabController(
       length: 2,
@@ -85,16 +35,19 @@ class BookingsScreen extends StatelessWidget {
         body: TabBarView(
           children: [
             _BookingsList(
-              items: upcoming,
-              emptyState: const EmptyStateWidget(
+              bookings: bookingsProvider.upcoming,
+              emptyState: EmptyStateWidget(
                 icon: Icons.event_available_rounded,
                 title: "Nemaš zakazanih časova",
                 subtitle: "Pronađi profesora i zakaži prvi čas.",
                 buttonText: "Pronađi profesora",
+                onPressed: () {
+                  Navigator.pushNamed(context, SearchScreen.routeName);
+                },
               ),
             ),
             _BookingsList(
-              items: past,
+              bookings: bookingsProvider.past,
               emptyState: const EmptyStateWidget(
                 icon: Icons.history_rounded,
                 title: "Još nema prethodnih časova",
@@ -109,20 +62,34 @@ class BookingsScreen extends StatelessWidget {
 }
 
 class _BookingsList extends StatelessWidget {
-  const _BookingsList({required this.items, required this.emptyState});
+  const _BookingsList({required this.bookings, required this.emptyState});
 
-  final List<Widget> items;
+  final List<BookingModel> bookings;
   final Widget emptyState;
 
   @override
   Widget build(BuildContext context) {
-    if (items.isEmpty) return emptyState;
+    if (bookings.isEmpty) return emptyState;
 
     return ListView.separated(
       padding: const EdgeInsets.all(16),
-      itemCount: items.length,
+      itemCount: bookings.length,
       separatorBuilder: (_, _) => const SizedBox(height: 12),
-      itemBuilder: (_, index) => items[index],
+      itemBuilder: (_, index) {
+        final b = bookings[index];
+        return BookingCard(
+          teacherName: b.teacherName,
+          subject: b.subject,
+          date: b.date,
+          durationMinutes: b.durationMinutes,
+          online: b.online,
+          location: b.location,
+          price: b.price,
+          status: b.status,
+          hasMaterial: b.materialUrl != null,
+          onTap: () {},
+        );
+      },
     );
   }
 }

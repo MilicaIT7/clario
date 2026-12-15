@@ -6,6 +6,9 @@ import 'package:clario/screens/root_screen.dart';
 import 'package:clario/widgets/label_text.dart';
 import 'package:clario/widgets/subtitle_text.dart';
 import 'package:clario/widgets/title_text.dart';
+import 'package:provider/provider.dart';
+import 'package:clario/models/user_model.dart';
+import 'package:clario/providers/user_provider.dart';
 
 class LoginScreen extends StatefulWidget {
   static const routeName = "/LoginScreen";
@@ -41,11 +44,29 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  Future<void> _loginFct() async {
+    Future<void> _loginFct() async {
     final isValid = _formkey.currentState!.validate();
     FocusScope.of(context).unfocus();
     if (isValid) {
-      Navigator.pushReplacementNamed(context, RootScreen.routeName);
+      final email = _emailController.text.trim();
+      final namePart = email.split('@').first;
+      final name = namePart.isEmpty
+          ? "Korisnik"
+          : namePart[0].toUpperCase() + namePart.substring(1);
+
+      Provider.of<UserProvider>(context, listen: false).setUser(
+        UserModel(
+          id: DateTime.now().microsecondsSinceEpoch.toString(),
+          name: name,
+          email: email,
+          role: "student",
+        ),
+      );
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        RootScreen.routeName,
+        (route) => false,
+      );
     }
   }
 

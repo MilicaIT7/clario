@@ -4,6 +4,7 @@ import 'package:clario/widgets/label_text.dart';
 import 'package:clario/widgets/subtitle_text.dart';
 import 'package:clario/widgets/title_text.dart';
 import 'package:clario/services/my_app_functions.dart';
+import 'package:clario/models/teacher_model.dart';
 
 class SlotPickerSheet extends StatefulWidget {
   const SlotPickerSheet({
@@ -22,6 +23,26 @@ class SlotPickerSheet extends StatefulWidget {
   final bool inPerson; // drži časove uživo
   final bool online; // drži časove online
   final bool freeFirstLesson;
+
+  // Otvara panel za zakazivanje za datog profesora
+  static Future<void> show(BuildContext context, TeacherModel teacher) {
+    return showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.background,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) => SlotPickerSheet(
+        teacherName: teacher.name,
+        price: teacher.price,
+        hours: teacher.hours,
+        inPerson: teacher.inPerson,
+        online: teacher.online,
+        freeFirstLesson: teacher.freeFirstLesson,
+      ),
+    );
+  }
 
   @override
   State<SlotPickerSheet> createState() => _SlotPickerSheetState();

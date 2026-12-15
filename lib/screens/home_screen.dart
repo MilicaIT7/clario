@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:clario/consts/app_colors.dart';
+import 'package:clario/providers/teachers_provider.dart';
+import 'package:clario/screens/inner_screen/teacher_details.dart';
 import 'package:clario/screens/search_screen.dart';
 import 'package:clario/widgets/label_text.dart';
 import 'package:clario/widgets/teachers/new_teacher_card.dart';
@@ -17,7 +20,6 @@ class _HomeScreenState extends State<HomeScreen> {
   late PageController _bannerController;
   int _bannerIndex = 0;
 
-  // Privremeni podaci (do commita sa modelima)
   final List<Map<String, dynamic>> banners = [
     {
       "title": "Prvi čas besplatan",
@@ -49,13 +51,7 @@ class _HomeScreenState extends State<HomeScreen> {
     {"name": "Programiranje", "icon": Icons.code_rounded},
     {"name": "Hemija", "icon": Icons.science_outlined},
     {"name": "Biologija", "icon": Icons.eco_outlined},
-  ];
-
-  final List<Map<String, dynamic>> newTeachers = [
-    {"name": "Ana Kovačević", "subject": "Programiranje", "price": 2000, "free": true},
-    {"name": "Stefan Jović", "subject": "Hemija", "price": 1300, "free": false},
-    {"name": "Marko Ilić", "subject": "Engleski jezik", "price": 1200, "free": false},
-    {"name": "Jelena Petrović", "subject": "Matematika", "price": 1500, "free": true},
+    {"name": "Srpski", "icon": Icons.menu_book_outlined},
   ];
 
   @override
@@ -72,6 +68,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final teachersProvider = Provider.of<TeachersProvider>(context);
+    final newTeachers = teachersProvider.newestTeachers.take(5).toList();
+
     return Scaffold(
       body: SafeArea(
         child: ListView(
@@ -246,11 +245,17 @@ class _HomeScreenState extends State<HomeScreen> {
                 itemBuilder: (context, index) {
                   final t = newTeachers[index];
                   return NewTeacherCard(
-                    name: t["name"],
-                    subject: t["subject"],
-                    price: t["price"],
-                    freeFirstLesson: t["free"],
-                    onTap: () {},
+                    name: t.name,
+                    subject: t.subjects.first,
+                    price: t.price,
+                    freeFirstLesson: t.freeFirstLesson,
+                    onTap: () {
+                      Navigator.pushNamed(
+                        context,
+                        TeacherDetailsScreen.routeName,
+                        arguments: t.id,
+                      );
+                    },
                   );
                 },
               ),

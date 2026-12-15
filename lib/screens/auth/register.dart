@@ -8,6 +8,9 @@ import 'package:clario/widgets/auth/image_picker_widget.dart';
 import 'package:clario/widgets/subtitle_text.dart';
 import 'package:clario/widgets/title_text.dart';
 import 'package:clario/services/my_app_functions.dart';
+import 'package:provider/provider.dart';
+import 'package:clario/models/user_model.dart';
+import 'package:clario/providers/user_provider.dart';
 
 class RegisterScreen extends StatefulWidget {
   static const routeName = "/RegisterScreen";
@@ -66,10 +69,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => _pickedImageBytes = bytes);
   }
 
-  Future<void> _registerFct() async {
+    Future<void> _registerFct() async {
     final isValid = _formkey.currentState!.validate();
     FocusScope.of(context).unfocus();
     if (isValid) {
+      Provider.of<UserProvider>(context, listen: false).setUser(
+        UserModel(
+          id: DateTime.now().microsecondsSinceEpoch.toString(),
+          name: _nameController.text.trim(),
+          email: _emailController.text.trim(),
+          role: _role,
+          imageBytes: _pickedImageBytes,
+        ),
+      );
       Navigator.pushNamedAndRemoveUntil(
         context,
         RootScreen.routeName,

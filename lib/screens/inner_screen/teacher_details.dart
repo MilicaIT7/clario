@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:clario/consts/app_colors.dart';
+import 'package:clario/providers/teachers_provider.dart';
 import 'package:clario/widgets/bookings/slot_picker_sheet.dart';
+import 'package:clario/widgets/empty_state.dart';
 import 'package:clario/widgets/label_text.dart';
 import 'package:clario/widgets/subtitle_text.dart';
 import 'package:clario/widgets/title_text.dart';
@@ -25,32 +28,23 @@ class TeacherDetailsScreen extends StatelessWidget {
     return buffer.toString();
   }
 
-  Future<void> _openSlotPicker(
-      BuildContext context, Map<String, dynamic> t) async {
-    await showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.background,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (context) => SlotPickerSheet(
-        teacherName: t["name"],
-        price: t["price"],
-        hours: List<String>.from(t["hours"]),
-        inPerson: t["inPerson"],
-        online: t["online"],
-        freeFirstLesson: t["free"],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final t = ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
-    final List<String> subjects = List<String>.from(t["subjects"]);
-    final bool inPerson = t["inPerson"];
-    final bool online = t["online"];
+    final teacherId = ModalRoute.of(context)!.settings.arguments as String;
+    final teachersProvider =
+        Provider.of<TeachersProvider>(context, listen: false);
+    final t = teachersProvider.findById(teacherId);
+
+    if (t == null) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: const EmptyStateWidget(
+          icon: Icons.person_off_outlined,
+          title: "Profesor nije pronađen",
+          subtitle: "Možda je profil uklonjen.",
+        ),
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(title: const Text("Profil profesora")),
@@ -65,7 +59,7 @@ class TeacherDetailsScreen extends StatelessWidget {
                   radius: 46,
                   backgroundColor: AppColors.primaryTint,
                   child: Text(
-                    _initials(t["name"]),
+                    _initials(t.name),
                     style: const TextStyle(
                       fontSize: 28,
                       color: AppColors.onPrimaryTint,
@@ -74,7 +68,7 @@ class TeacherDetailsScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 14),
-                TitleTextWidget(label: t["name"], fontSize: 26),
+                TitleTextWidget(label: t.name, fontSize: 26),
                 const SizedBox(height: 6),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -84,12 +78,12 @@ class TeacherDetailsScreen extends StatelessWidget {
                     const SizedBox(width: 4),
                     SubtitleTextWidget(
                       label:
-                          "${(t["rating"] as double).toStringAsFixed(1).replaceAll('.', ',')} · ${t["lessons"]} održanih časova",
+                          "${t.rating.toStringAsFixed(1).replaceAll('.', ',')} · ${t.lessonsCount} održanih časova",
                       fontSize: 13,
                     ),
                   ],
                 ),
-                if (t["free"] == true) ...[
+                if (t.freeFirstLesson) ...[
                   const SizedBox(height: 12),
                   Container(
                     padding:
@@ -134,21 +128,21 @@ class TeacherDetailsScreen extends StatelessWidget {
                 _InfoRow(
                   icon: Icons.payments_outlined,
                   label: "Cena časa",
-                  value: "${_formatPrice(t["price"])} RSD",
+                  value: "${_formatPrice(t.price)} RSD",
                 ),
                 const Divider(height: 22, color: AppColors.border),
                 _InfoRow(
                   icon: Icons.location_on_outlined,
                   label: "Grad",
-                  value: inPerson ? t["city"] : "Samo online",
+                  value: t.inPerson ? t.city : "Samo online",
                 ),
                 const Divider(height: 22, color: AppColors.border),
                 _InfoRow(
                   icon: Icons.co_present_outlined,
                   label: "Način održavanja",
-                  value: inPerson && online
+                  value: t.inPerson && t.online
                       ? "Uživo i online"
-                      : online
+                      : t.online
                           ? "Online"
                           : "Uživo",
                 ),
@@ -163,7 +157,7 @@ class TeacherDetailsScreen extends StatelessWidget {
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: subjects
+            children: t.subjects
                 .map(
                   (s) => Container(
                     padding:
@@ -190,7 +184,7 @@ class TeacherDetailsScreen extends StatelessWidget {
           const LabelTextWidget(label: "O meni"),
           const SizedBox(height: 10),
           Text(
-            t["bio"] ?? "",
+            t.bio,
             style: const TextStyle(
               fontSize: 15,
               height: 1.5,
@@ -205,7 +199,7 @@ class TeacherDetailsScreen extends StatelessWidget {
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: List<String>.from(t["hours"])
+            children: t.hours
                 .map(
                   (h) => Container(
                     padding:
@@ -246,9 +240,9 @@ class TeacherDetailsScreen extends StatelessWidget {
                   children: [
                     const SubtitleTextWidget(label: "Cena", fontSize: 12),
                     Text(
-                      t["free"] == true
+                      t.freeFirstLesson
                           ? "Prvi čas besplatan"
-                          : "${_formatPrice(t["price"])} RSD",
+                          : "${_formatPrice(t.price)} RSD",
                       style: const TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w600,
@@ -259,7 +253,7 @@ class TeacherDetailsScreen extends StatelessWidget {
                 ),
               ),
               ElevatedButton(
-                onPressed: () => _openSlotPicker(context, t),
+                onPressed: () => SlotPickerSheet.show(context, t),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
