@@ -7,13 +7,14 @@ import 'package:clario/providers/user_provider.dart';
 import 'package:clario/providers/viewed_recently_provider.dart';
 import 'package:clario/screens/auth/login.dart';
 import 'package:clario/screens/auth/register.dart';
+import 'package:clario/screens/bookings_screen.dart';
+import 'package:clario/screens/inner_screen/booking_details.dart';
+import 'package:clario/screens/inner_screen/materials_screen.dart';
 import 'package:clario/screens/inner_screen/teacher_details.dart';
 import 'package:clario/screens/inner_screen/viewed_recently.dart';
 import 'package:clario/screens/root_screen.dart';
 import 'package:clario/screens/search_screen.dart';
-import 'package:clario/screens/bookings_screen.dart';
-import 'package:clario/screens/inner_screen/booking_details.dart';
-import 'package:clario/screens/inner_screen/materials_screen.dart';
+import 'package:clario/screens/teacher/teacher_lessons_screen.dart';
 
 void main() {
   runApp(const MyApp());
@@ -49,6 +50,8 @@ class MyApp extends StatelessWidget {
           BookingDetailsScreen.routeName: (context) =>
               const BookingDetailsScreen(),
           MaterialsScreen.routeName: (context) => const MaterialsScreen(),
+          TeacherLessonsScreen.routeName: (context) =>
+              const TeacherLessonsScreen(),
         },
       ),
     );

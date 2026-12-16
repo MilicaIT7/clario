@@ -26,6 +26,7 @@ class UserProvider with ChangeNotifier {
         name: "Jelena Petrović",
         email: "profesor@clario.rs",
         role: "teacher",
+        teacherId: "t1",
       ),
       "123456",
     ),

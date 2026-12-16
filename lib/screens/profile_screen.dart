@@ -4,13 +4,14 @@ import 'package:clario/consts/app_colors.dart';
 import 'package:clario/models/user_model.dart';
 import 'package:clario/providers/bookings_provider.dart';
 import 'package:clario/providers/user_provider.dart';
+import 'package:clario/providers/viewed_recently_provider.dart';
 import 'package:clario/screens/auth/login.dart';
 import 'package:clario/screens/bookings_screen.dart';
+import 'package:clario/screens/inner_screen/materials_screen.dart';
 import 'package:clario/screens/inner_screen/viewed_recently.dart';
+import 'package:clario/screens/teacher/teacher_lessons_screen.dart';
 import 'package:clario/services/my_app_functions.dart';
 import 'package:clario/widgets/title_text.dart';
-import 'package:clario/providers/viewed_recently_provider.dart';
-import 'package:clario/screens/inner_screen/materials_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -88,11 +89,15 @@ class ProfileScreen extends StatelessWidget {
                 _MenuItem(
                   icon: Icons.calendar_month_outlined,
                   text: "Moji časovi",
-                  onTap: () =>
-                      Navigator.pushNamed(context, BookingsScreen.routeName),
+                  onTap: () => Navigator.pushNamed(
+                    context,
+                    isTeacher
+                        ? TeacherLessonsScreen.routeName
+                        : BookingsScreen.routeName,
+                  ),
                 ),
-              if (isStudent || isTeacher)
-                 _MenuItem(
+              if (isStudent)
+                _MenuItem(
                   icon: Icons.menu_book_outlined,
                   text: "Nastavni materijali",
                   onTap: () =>
@@ -166,9 +171,8 @@ class _ProfileHeader extends StatelessWidget {
             child: CircleAvatar(
               radius: 38,
               backgroundColor: Colors.white,
-              backgroundImage: u?.imageBytes != null
-                  ? MemoryImage(u!.imageBytes!)
-                  : null,
+              backgroundImage:
+                  u?.imageBytes != null ? MemoryImage(u!.imageBytes!) : null,
               child: u == null
                   ? const Icon(Icons.person_outline_rounded,
                       size: 36, color: AppColors.onPrimaryTint)

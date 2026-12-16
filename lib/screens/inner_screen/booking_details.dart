@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:clario/consts/app_colors.dart';
 import 'package:clario/models/booking_model.dart';
 import 'package:clario/providers/bookings_provider.dart';
+import 'package:clario/providers/user_provider.dart';
 import 'package:clario/providers/viewed_recently_provider.dart';
 import 'package:clario/screens/inner_screen/teacher_details.dart';
 import 'package:clario/services/my_app_functions.dart';
@@ -31,9 +32,7 @@ class BookingDetailsScreen extends StatelessWidget {
 
   String _paymentText(BookingModel b) {
     if (b.price == 0) return "Besplatan čas";
-    if (b.paymentMethod == "PayPal") {
-      return "${b.price} RSD · PayPal";
-    }
+    if (b.paymentMethod == "PayPal") return "${b.price} RSD · PayPal";
     return "${b.price} RSD · plaćanje lično na času";
   }
 
@@ -51,10 +50,83 @@ class BookingDetailsScreen extends StatelessWidget {
     }
   }
 
+  // Dijalog za unos linka (materijal ili online čas)
+  Future<void> _editLinkDialog({
+    required BuildContext context,
+    required String title,
+    required String hint,
+    String? initial,
+    required void Function(String? url) onSave,
+  }) async {
+    final controller = TextEditingController(text: initial ?? "");
+    String? error;
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: AppColors.surface,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: TitleTextWidget(label: title, fontSize: 20),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            onChanged: (_) {
+              if (error != null) setDialogState(() => error = null);
+            },
+            decoration: InputDecoration(
+              hintText: hint,
+              errorText: error,
+              prefixIcon: const Icon(Icons.link_rounded),
+            ),
+          ),
+          actions: [
+            if (initial != null)
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  onSave(null);
+                },
+                style: TextButton.styleFrom(foregroundColor: AppColors.error),
+                child: const Text("Ukloni"),
+              ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              style: TextButton.styleFrom(foregroundColor: AppColors.textMuted),
+              child: const Text("Otkaži"),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                final v = controller.text.trim();
+                if (!(v.startsWith("http://") || v.startsWith("https://"))) {
+                  setDialogState(
+                      () => error = "Link mora da počinje sa https://");
+                  return;
+                }
+                Navigator.pop(ctx);
+                onSave(v);
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                elevation: 0,
+              ),
+              child: const Text("Sačuvaj"),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final bookingId = ModalRoute.of(context)!.settings.arguments as String;
     final bookingsProvider = Provider.of<BookingsProvider>(context);
+    final user = Provider.of<UserProvider>(context).getUser;
     final b = bookingsProvider.findById(bookingId);
 
     if (b == null) {
@@ -68,8 +140,12 @@ class BookingDetailsScreen extends StatelessWidget {
       );
     }
 
-    final isUpcoming =
-        b.status == "Zakazan" && b.date.isAfter(DateTime.now());
+    final isTeacherView = user?.role == "teacher";
+    final now = DateTime.now();
+    final isUpcoming = b.status == "Zakazan" && b.date.isAfter(now);
+    final isCancelled = b.status == "Otkazan";
+    // Materijal se dodaje posle održanog časa
+    final canAddMaterial = !isCancelled && b.date.isBefore(now);
 
     return Scaffold(
       appBar: AppBar(title: const Text("Detalji časa")),
@@ -81,37 +157,57 @@ class BookingDetailsScreen extends StatelessWidget {
           const SizedBox(height: 10),
           TitleTextWidget(label: b.subject, fontSize: 26),
           const SizedBox(height: 4),
-          GestureDetector(
-            onTap: () {
-              Provider.of<ViewedRecentlyProvider>(context, listen: false)
-                  .addViewedTeacher(teacherId: b.teacherId);
-              Navigator.pushNamed(
-                context,
-                TeacherDetailsScreen.routeName,
-                arguments: b.teacherId,
-              );
-            },
-            child: Text.rich(
+          if (isTeacherView)
+            Text.rich(
               TextSpan(
                 children: [
                   const TextSpan(
-                    text: "kod ",
+                    text: "sa učenikom ",
                     style: TextStyle(color: AppColors.textMuted),
                   ),
                   TextSpan(
-                    text: b.teacherName,
+                    text: b.studentName,
                     style: const TextStyle(
                       color: AppColors.primary,
                       fontWeight: FontWeight.w600,
-                      decoration: TextDecoration.underline,
-                      decorationColor: AppColors.primary,
                     ),
                   ),
                 ],
               ),
               style: const TextStyle(fontSize: 15),
+            )
+          else
+            GestureDetector(
+              onTap: () {
+                Provider.of<ViewedRecentlyProvider>(context, listen: false)
+                    .addViewedTeacher(teacherId: b.teacherId);
+                Navigator.pushNamed(
+                  context,
+                  TeacherDetailsScreen.routeName,
+                  arguments: b.teacherId,
+                );
+              },
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    const TextSpan(
+                      text: "kod ",
+                      style: TextStyle(color: AppColors.textMuted),
+                    ),
+                    TextSpan(
+                      text: b.teacherName,
+                      style: const TextStyle(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.w600,
+                        decoration: TextDecoration.underline,
+                        decorationColor: AppColors.primary,
+                      ),
+                    ),
+                  ],
+                ),
+                style: const TextStyle(fontSize: 15),
+              ),
             ),
-          ),
           const SizedBox(height: 22),
 
           // Termin
@@ -130,7 +226,7 @@ class BookingDetailsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 12),
 
-          // Mesto
+          // Mesto / online
           _InfoCard(
             title: b.online ? "Online čas" : "Mesto održavanja",
             children: [
@@ -150,22 +246,48 @@ class BookingDetailsScreen extends StatelessWidget {
                 ),
               ],
               if (b.online) ...[
-                if (b.meetingUrl != null) ...[
+                if (b.meetingUrl != null)
                   _InfoRow(
                     icon: Icons.videocam_outlined,
                     text: b.meetingUrl!,
-                  ),
-                  const SizedBox(height: 4),
-                  _ActionButton(
-                    icon: Icons.video_call_outlined,
-                    label: "Pridruži se času",
-                    onPressed: () => _openLink(context, b.meetingUrl!),
-                  ),
-                ] else
-                  const _InfoRow(
+                  )
+                else
+                  _InfoRow(
                     icon: Icons.videocam_outlined,
-                    text: "Profesor će dodati link pre početka časa.",
+                    text: isTeacherView
+                        ? "Link za čas još nije dodat."
+                        : "Profesor će dodati link pre početka časa.",
                   ),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    if (b.meetingUrl != null)
+                      _ActionButton(
+                        icon: Icons.video_call_outlined,
+                        label:
+                            isTeacherView ? "Otvori link" : "Pridruži se času",
+                        onPressed: () => _openLink(context, b.meetingUrl!),
+                      ),
+                    if (isTeacherView && !isCancelled)
+                      _ActionButton(
+                        icon: b.meetingUrl == null
+                            ? Icons.add_link_rounded
+                            : Icons.edit_outlined,
+                        label:
+                            b.meetingUrl == null ? "Dodaj link" : "Izmeni link",
+                        onPressed: () => _editLinkDialog(
+                          context: context,
+                          title: "Link za online čas",
+                          hint: "https://meet.google.com/...",
+                          initial: b.meetingUrl,
+                          onSave: (url) =>
+                              bookingsProvider.setMeetingUrl(b.id, url),
+                        ),
+                      ),
+                  ],
+                ),
               ],
             ],
           ),
@@ -188,23 +310,53 @@ class BookingDetailsScreen extends StatelessWidget {
             title: "Nastavni materijal",
             children: [
               if (b.materialUrl != null) ...[
-                const _InfoRow(
+                _InfoRow(
                   icon: Icons.attach_file_rounded,
-                  text: "Profesor je podelio materijal sa ovog časa.",
+                  text: isTeacherView
+                      ? b.materialUrl!
+                      : "Profesor je podelio materijal sa ovog časa.",
                 ),
                 const SizedBox(height: 4),
-                _ActionButton(
-                  icon: Icons.open_in_new_rounded,
-                  label: "Otvori materijal",
-                  onPressed: () => _openLink(context, b.materialUrl!),
-                ),
               ] else
                 _InfoRow(
                   icon: Icons.attach_file_rounded,
-                  text: b.status == "Održan"
-                      ? "Profesor još nije dodao materijal."
-                      : "Materijal će biti dostupan posle održanog časa.",
+                  text: isCancelled
+                      ? "Čas je otkazan."
+                      : canAddMaterial
+                          ? (isTeacherView
+                              ? "Materijal sa ovog časa još nije podeljen."
+                              : "Profesor još nije dodao materijal.")
+                          : "Materijal se deli posle održanog časa.",
                 ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (b.materialUrl != null)
+                    _ActionButton(
+                      icon: Icons.open_in_new_rounded,
+                      label: "Otvori materijal",
+                      onPressed: () => _openLink(context, b.materialUrl!),
+                    ),
+                  if (isTeacherView && canAddMaterial)
+                    _ActionButton(
+                      icon: b.materialUrl == null
+                          ? Icons.add_rounded
+                          : Icons.edit_outlined,
+                      label: b.materialUrl == null
+                          ? "Dodaj materijal"
+                          : "Izmeni materijal",
+                      onPressed: () => _editLinkDialog(
+                        context: context,
+                        title: "Link ka materijalu",
+                        hint: "https://docs.google.com/...",
+                        initial: b.materialUrl,
+                        onSave: (url) =>
+                            bookingsProvider.setMaterial(b.id, url),
+                      ),
+                    ),
+                ],
+              ),
             ],
           ),
 
@@ -219,7 +371,9 @@ class BookingDetailsScreen extends StatelessWidget {
                   MyAppFunctions.showErrorOrWarningDialog(
                     context: context,
                     isError: false,
-                    subtitle: "Otkazati čas kod ${b.teacherName}?",
+                    subtitle: isTeacherView
+                        ? "Otkazati čas sa učenikom ${b.studentName}?"
+                        : "Otkazati čas kod ${b.teacherName}?",
                     confirmText: "Otkaži čas",
                     fct: () {
                       bookingsProvider.cancelBooking(b.id);
@@ -367,23 +521,20 @@ class _ActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: TextButton.icon(
-        onPressed: onPressed,
-        style: TextButton.styleFrom(
-          foregroundColor: AppColors.primary,
-          backgroundColor: AppColors.primaryTint,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
+    return TextButton.icon(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        foregroundColor: AppColors.primary,
+        backgroundColor: AppColors.primaryTint,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
         ),
-        icon: Icon(icon, size: 18),
-        label: Text(
-          label,
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
+      ),
+      icon: Icon(icon, size: 18),
+      label: Text(
+        label,
+        style: const TextStyle(fontWeight: FontWeight.w600),
       ),
     );
   }

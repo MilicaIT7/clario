@@ -1,9 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:clario/consts/app_colors.dart';
+import 'package:clario/providers/user_provider.dart';
 import 'package:clario/screens/bookings_screen.dart';
 import 'package:clario/screens/home_screen.dart';
 import 'package:clario/screens/profile_screen.dart';
 import 'package:clario/screens/search_screen.dart';
+import 'package:clario/screens/teacher/teacher_home_screen.dart';
+import 'package:clario/screens/teacher/teacher_lessons_screen.dart';
+import 'package:clario/screens/teacher/teacher_offer_screen.dart';
+
+class _Tab {
+  const _Tab(this.label, this.icon, this.selectedIcon, this.screen);
+  final String label;
+  final IconData icon;
+  final IconData selectedIcon;
+  final Widget screen;
+}
 
 class RootScreen extends StatefulWidget {
   static const routeName = "/RootScreen";
@@ -14,63 +27,57 @@ class RootScreen extends StatefulWidget {
 }
 
 class _RootScreenState extends State<RootScreen> {
-  late List<Widget> screens;
   int currentScreen = 0;
-  late PageController controller;
+  String? _lastRole;
 
-  final List<Map<String, dynamic>> tabs = const [
-    {
-      "label": "Početna",
-      "icon": Icons.home_outlined,
-      "selectedIcon": Icons.home_rounded,
-    },
-    {
-      "label": "Pretraga",
-      "icon": Icons.search_outlined,
-      "selectedIcon": Icons.search_rounded,
-    },
-    {
-      "label": "Časovi",
-      "icon": Icons.calendar_month_outlined,
-      "selectedIcon": Icons.calendar_month_rounded,
-    },
-    {
-      "label": "Profil",
-      "icon": Icons.person_outline_rounded,
-      "selectedIcon": Icons.person_rounded,
-    },
-  ];
-
-  @override
-  void initState() {
-    super.initState();
-    screens = const [
-      HomeScreen(),
-      SearchScreen(),
-      BookingsScreen(),
-      ProfileScreen(),
+  List<_Tab> _tabsFor(String? role) {
+    // Profesor
+    if (role == "teacher") {
+      return [
+        _Tab(
+          "Početna",
+          Icons.home_outlined,
+          Icons.home_rounded,
+          TeacherHomeScreen(
+            onOpenOffer: () => setState(() => currentScreen = 2),
+          ),
+        ),
+        const _Tab("Časovi", Icons.calendar_month_outlined,
+            Icons.calendar_month_rounded, TeacherLessonsScreen()),
+        const _Tab("Ponuda", Icons.co_present_outlined,
+            Icons.co_present_rounded, TeacherOfferScreen()),
+        const _Tab("Profil", Icons.person_outline_rounded,
+            Icons.person_rounded, ProfileScreen()),
+      ];
+    }
+    // Učenik i gost
+    return const [
+      _Tab("Početna", Icons.home_outlined, Icons.home_rounded, HomeScreen()),
+      _Tab("Pretraga", Icons.search_outlined, Icons.search_rounded,
+          SearchScreen()),
+      _Tab("Časovi", Icons.calendar_month_outlined,
+          Icons.calendar_month_rounded, BookingsScreen()),
+      _Tab("Profil", Icons.person_outline_rounded, Icons.person_rounded,
+          ProfileScreen()),
     ];
-    controller = PageController(initialPage: currentScreen);
-  }
-
-  @override
-  void dispose() {
-    controller.dispose();
-    super.dispose();
-  }
-
-  void _goTo(int index) {
-    setState(() => currentScreen = index);
-    controller.jumpToPage(index);
   }
 
   @override
   Widget build(BuildContext context) {
+    final role = Provider.of<UserProvider>(context).getUser?.role;
+    final tabs = _tabsFor(role);
+
+    // Kad se promeni uloga (prijava/odjava), vrati se na početnu
+    if (role != _lastRole) {
+      currentScreen = 0;
+      _lastRole = role;
+    }
+
     return Scaffold(
-      body: PageView(
-        physics: const NeverScrollableScrollPhysics(),
-        controller: controller,
-        children: screens,
+      body: IndexedStack(
+        key: ValueKey(role),
+        index: currentScreen,
+        children: tabs.map((t) => t.screen).toList(),
       ),
       bottomNavigationBar: SafeArea(
         top: false,
@@ -94,11 +101,11 @@ class _RootScreenState extends State<RootScreen> {
             children: List.generate(tabs.length, (i) {
               final tab = tabs[i];
               return _NavItem(
-                label: tab["label"],
-                icon: tab["icon"],
-                selectedIcon: tab["selectedIcon"],
+                label: tab.label,
+                icon: tab.icon,
+                selectedIcon: tab.selectedIcon,
                 selected: currentScreen == i,
-                onTap: () => _goTo(i),
+                onTap: () => setState(() => currentScreen = i),
               );
             }),
           ),

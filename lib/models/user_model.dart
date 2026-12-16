@@ -4,8 +4,9 @@ class UserModel {
   final String id;
   final String name;
   final String email;
-  final String role; // "student", "profesor" ili "admin"
+  final String role; // "student", "teacher" ili "admin"
   final Uint8List? imageBytes;
+  String? teacherId; 
 
   UserModel({
     required this.id,
@@ -13,6 +14,7 @@ class UserModel {
     required this.email,
     required this.role,
     this.imageBytes,
+    this.teacherId,
   });
 
   String get roleLabel {
