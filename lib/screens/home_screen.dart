@@ -2,15 +2,18 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:clario/consts/app_colors.dart';
+import 'package:clario/models/booking_model.dart';
+import 'package:clario/providers/bookings_provider.dart';
 import 'package:clario/providers/teachers_provider.dart';
+import 'package:clario/providers/user_provider.dart';
+import 'package:clario/providers/viewed_recently_provider.dart';
+import 'package:clario/screens/bookings_screen.dart';
 import 'package:clario/screens/inner_screen/teacher_details.dart';
 import 'package:clario/screens/search_screen.dart';
 import 'package:clario/services/assets_manager.dart';
-import 'package:clario/widgets/label_text.dart';
-import 'package:clario/widgets/teachers/new_teacher_card.dart';
 import 'package:clario/widgets/teachers/subject_rounded_widget.dart';
+import 'package:clario/widgets/teachers/teacher_list_tile.dart';
 import 'package:clario/widgets/title_text.dart';
-import 'package:clario/providers/viewed_recently_provider.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -23,6 +26,7 @@ class _HomeScreenState extends State<HomeScreen> {
   late PageController _bannerController;
   Timer? _bannerTimer;
   int _bannerIndex = 0;
+  int _bannerCount = 3;
 
   final List<Map<String, dynamic>> banners = [
     {
@@ -32,6 +36,7 @@ class _HomeScreenState extends State<HomeScreen> {
       "image": "${AssetsManager.imagePath}/banner_free.png",
       "bg": AppColors.primary,
       "fg": Colors.white,
+      "guestOnly": true,
     },
     {
       "title": "Uči od kuće",
@@ -40,6 +45,7 @@ class _HomeScreenState extends State<HomeScreen> {
       "image": "${AssetsManager.imagePath}/banner_online.png",
       "bg": AppColors.textDark,
       "fg": Colors.white,
+      "guestOnly": false,
     },
     {
       "title": "Spremi prijemni",
@@ -48,6 +54,7 @@ class _HomeScreenState extends State<HomeScreen> {
       "image": "${AssetsManager.imagePath}/banner_exam.png",
       "bg": AppColors.primaryTint,
       "fg": AppColors.onPrimaryTint,
+      "guestOnly": false,
     },
   ];
 
@@ -68,8 +75,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
     // Baner se sam pomera svake 4 sekunde
     _bannerTimer = Timer.periodic(const Duration(seconds: 4), (_) {
-      if (!_bannerController.hasClients) return;
-      final next = (_bannerIndex + 1) % banners.length;
+      if (!_bannerController.hasClients || _bannerCount < 2) return;
+      final next = (_bannerIndex + 1) % _bannerCount;
       _bannerController.animateToPage(
         next,
         duration: const Duration(milliseconds: 500),
@@ -86,68 +93,160 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
+  String _two(int n) => n.toString().padLeft(2, '0');
+
+  String _lessonWhen(DateTime d) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(d.year, d.month, d.day);
+    final diff = day.difference(today).inDays;
+    final time = "${_two(d.hour)}:${_two(d.minute)}";
+    if (diff == 0) return "Danas, $time";
+    if (diff == 1) return "Sutra, $time";
+    const days = ["Pon", "Uto", "Sre", "Čet", "Pet", "Sub", "Ned"];
+    return "${days[d.weekday - 1]} ${_two(d.day)}.${_two(d.month)}., $time";
+  }
+
+  void _openTeacher(String teacherId) {
+    Provider.of<ViewedRecentlyProvider>(context, listen: false)
+        .addViewedTeacher(teacherId: teacherId);
+    Navigator.pushNamed(
+      context,
+      TeacherDetailsScreen.routeName,
+      arguments: teacherId,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final user = Provider.of<UserProvider>(context).getUser;
+    final bookingsProvider = Provider.of<BookingsProvider>(context);
     final teachersProvider = Provider.of<TeachersProvider>(context);
-    final newTeachers = teachersProvider.newestTeachers.take(5).toList();
+
+    final isStudent = user?.role == "student";
+    final BookingModel? nextLesson =
+        isStudent && bookingsProvider.upcoming.isNotEmpty
+            ? bookingsProvider.upcoming.first
+            : null;
+
+    // Gost vidi sva 3 banera, prijavljeni bez "Prvi čas besplatan"
+    final visibleBanners = user == null
+        ? banners
+        : banners.where((b) => b["guestOnly"] != true).toList();
+    _bannerCount = visibleBanners.length;
+    if (_bannerIndex >= _bannerCount) _bannerIndex = 0;
+
+    final recommended = teachersProvider.topRated.take(4).toList();
 
     return Scaffold(
       body: SafeArea(
         child: ListView(
-          padding: EdgeInsets.zero,
+          padding: const EdgeInsets.only(bottom: 24),
           children: [
-            // Gornja traka
-            Container(
-              width: double.infinity,
-              color: AppColors.textDark,
-              padding: const EdgeInsets.symmetric(vertical: 7),
-              child: const Text(
-                "Prvi čas kod novih profesora besplatan",
-                textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.background, fontSize: 12),
-              ),
-            ),
-
-            // Naslov i pretraga
+            // Pozdrav
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
+              child: Row(
                 children: [
-                  const LabelTextWidget(label: "Clario"),
-                  const SizedBox(height: 4),
-                  const TitleTextWidget(label: "Pronađi profesora", fontSize: 26),
-                  const SizedBox(height: 14),
-                  TextField(
-                    readOnly: true,
-                    onTap: () {
-                      Navigator.pushNamed(context, SearchScreen.routeName);
-                    },
-                    decoration: const InputDecoration(
-                      hintText: "Predmet ili ime profesora",
-                      prefixIcon: Icon(Icons.search_rounded),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          user == null ? "Dobrodošli u" : "Zdravo,",
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                        TitleTextWidget(
+                          label: user == null
+                              ? "Clario"
+                              : user.name.split(' ').first,
+                          fontSize: 26,
+                        ),
+                      ],
                     ),
                   ),
+                  CircleAvatar(
+                    radius: 22,
+                    backgroundColor: AppColors.primaryTint,
+                    backgroundImage: user?.imageBytes != null
+                        ? MemoryImage(user!.imageBytes!)
+                        : null,
+                    child: user == null
+                        ? const Icon(Icons.person_outline_rounded,
+                            color: AppColors.onPrimaryTint)
+                        : user.imageBytes == null
+                            ? Text(
+                                user.initials,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  color: AppColors.onPrimaryTint,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              )
+                            : null,
+                  ),
                 ],
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // Sledeći čas (samo za učenika)
+            if (isStudent)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: nextLesson != null
+                    ? _NextLessonCard(
+                        subject: nextLesson.subject,
+                        teacherName: nextLesson.teacherName,
+                        when: _lessonWhen(nextLesson.date),
+                        where: nextLesson.online
+                            ? "Online"
+                            : (nextLesson.location ?? "Uživo"),
+                        onTap: () => Navigator.pushNamed(
+                            context, BookingsScreen.routeName),
+                      )
+                    : _NoLessonCard(
+                        onTap: () => Navigator.pushNamed(
+                            context, SearchScreen.routeName),
+                      ),
+              ),
+            if (isStudent) const SizedBox(height: 14),
+
+            // Pretraga
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: TextField(
+                readOnly: true,
+                onTap: () {
+                  Navigator.pushNamed(context, SearchScreen.routeName);
+                },
+                decoration: const InputDecoration(
+                  hintText: "Predmet ili ime profesora",
+                  prefixIcon: Icon(Icons.search_rounded),
+                ),
               ),
             ),
             const SizedBox(height: 18),
 
             // Baner
             SizedBox(
-              height: 140,
+              height: 130,
               child: PageView.builder(
+                key: ValueKey(_bannerCount),
                 controller: _bannerController,
-                itemCount: banners.length,
+                itemCount: visibleBanners.length,
                 onPageChanged: (index) {
                   setState(() => _bannerIndex = index);
                 },
                 itemBuilder: (context, index) {
-                  final b = banners[index];
+                  final b = visibleBanners[index];
                   return Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     child: Container(
-                      padding: const EdgeInsets.fromLTRB(18, 14, 12, 14),
+                      padding: const EdgeInsets.fromLTRB(18, 12, 12, 12),
                       decoration: BoxDecoration(
                         color: b["bg"],
                         borderRadius: BorderRadius.circular(20),
@@ -161,7 +260,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               children: [
                                 TitleTextWidget(
                                   label: b["title"],
-                                  fontSize: 22,
+                                  fontSize: 21,
                                   color: b["fg"],
                                 ),
                                 const SizedBox(height: 6),
@@ -176,17 +275,16 @@ class _HomeScreenState extends State<HomeScreen> {
                               ],
                             ),
                           ),
-                          // Ilustracija ako postoji, inače ikonica
                           SizedBox(
-                            width: 100,
-                            height: 100,
+                            width: 90,
+                            height: 90,
                             child: Image.asset(
                               b["image"],
                               fit: BoxFit.contain,
                               errorBuilder: (context, error, stackTrace) =>
                                   Icon(
                                 b["icon"],
-                                size: 56,
+                                size: 52,
                                 color:
                                     (b["fg"] as Color).withValues(alpha: 0.9),
                               ),
@@ -200,11 +298,9 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             const SizedBox(height: 10),
-
-            // Tačkice ispod banera
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(banners.length, (i) {
+              children: List.generate(visibleBanners.length, (i) {
                 final active = i == _bannerIndex;
                 return AnimatedContainer(
                   duration: const Duration(milliseconds: 250),
@@ -223,7 +319,7 @@ class _HomeScreenState extends State<HomeScreen> {
             // Predmeti
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 16),
-              child: TitleTextWidget(label: "Predmeti", fontSize: 19),
+              child: TitleTextWidget(label: "Šta učiš?", fontSize: 19),
             ),
             const SizedBox(height: 12),
             SizedBox(
@@ -251,13 +347,14 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 18),
 
-            // Novi profesori
+            // Preporučeni profesori
             Padding(
               padding: const EdgeInsets.only(left: 16, right: 4),
               child: Row(
                 children: [
                   const Expanded(
-                    child: TitleTextWidget(label: "Novi profesori", fontSize: 19),
+                    child: TitleTextWidget(
+                        label: "Preporučeni profesori", fontSize: 19),
                   ),
                   TextButton(
                     onPressed: () {
@@ -271,37 +368,169 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 6),
-            SizedBox(
-              height: 150,
-              child: ListView.separated(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                scrollDirection: Axis.horizontal,
-                itemCount: newTeachers.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 10),
-                itemBuilder: (context, index) {
-                  final t = newTeachers[index];
-                  return NewTeacherCard(
-                    name: t.name,
-                    subject: t.subjects.first,
-                    price: t.price,
-                    freeFirstLesson: t.freeFirstLesson,
-                    onTap: () {
-                      Provider.of<ViewedRecentlyProvider>(context,
-                              listen: false)
-                          .addViewedTeacher(teacherId: t.id);
-                      Navigator.pushNamed(
-                        context,
-                        TeacherDetailsScreen.routeName,
-                        arguments: t.id,
-                      );
-                    },
-                  );
-                },
+            const SizedBox(height: 4),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Column(
+                children: recommended
+                    .map(
+                      (t) => Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: TeacherListTile(
+                          name: t.name,
+                          subject: t.subjects.first,
+                          price: t.price,
+                          rating: t.rating,
+                          freeFirstLesson: t.freeFirstLesson,
+                          onTap: () => _openTeacher(t.id),
+                        ),
+                      ),
+                    )
+                    .toList(),
               ),
             ),
-            const SizedBox(height: 24),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NextLessonCard extends StatelessWidget {
+  const _NextLessonCard({
+    required this.subject,
+    required this.teacherName,
+    required this.when,
+    required this.where,
+    required this.onTap,
+  });
+
+  final String subject;
+  final String teacherName;
+  final String when;
+  final String where;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.textDark,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      "TVOJ SLEDEĆI ČAS",
+                      style: TextStyle(
+                        fontSize: 11,
+                        letterSpacing: 1.3,
+                        color: Color(0xFFE3CFD6),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      "$subject · $teacherName",
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        const Icon(Icons.calendar_today_rounded,
+                            size: 13, color: Color(0xFFE3CFD6)),
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(
+                            "$when · $where",
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: Color(0xFFE3CFD6),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: const BoxDecoration(
+                  color: AppColors.primary,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.arrow_forward_rounded,
+                    color: Colors.white, size: 18),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NoLessonCard extends StatelessWidget {
+  const _NoLessonCard({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.primaryTint,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: const Padding(
+          padding: EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Icon(Icons.event_available_rounded,
+                  color: AppColors.primary, size: 30),
+              SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      "Nemaš zakazanih časova",
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.onPrimaryTint,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      "Pronađi profesora i zakaži prvi čas",
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.onPrimaryTint,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.arrow_forward_rounded, color: AppColors.primary),
+            ],
+          ),
         ),
       ),
     );

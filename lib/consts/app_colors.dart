@@ -14,4 +14,7 @@ class AppColors {
   // Tekst (braon)
   static const Color textDark = Color(0xFF6B4552);
   static const Color textMuted = Color(0xFF9C8577);
+
+  // Greška
+  static const Color error = Color(0xFFC0564F);
 }

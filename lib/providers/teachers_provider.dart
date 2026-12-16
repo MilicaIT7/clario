@@ -149,4 +149,11 @@ class TeachersProvider with ChangeNotifier {
       return true;
     }).toList();
   }
+  
+  // Najbolje ocenjeni profesori (za "Preporučeni profesori")
+  List<TeacherModel> get topRated {
+    final list = [..._teachers];
+    list.sort((a, b) => b.rating.compareTo(a.rating));
+    return list;
+  }
 }
