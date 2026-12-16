@@ -86,4 +86,10 @@ class UserProvider with ChangeNotifier {
     _user = null;
     notifyListeners();
   }
+
+  // Povezuje prijavljenog profesora sa njegovim profilom u ponudi
+  void setTeacherId(String teacherId) {
+    _user?.teacherId = teacherId;
+    notifyListeners();
+  }
 }

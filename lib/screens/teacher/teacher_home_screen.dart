@@ -148,7 +148,7 @@ class TeacherHomeScreen extends StatelessWidget {
                 _StatBox(value: "$studentsCount", label: "učenika"),
                 const SizedBox(width: 8),
                 _StatBox(
-                  value: teacher == null
+                  value: teacher == null || teacher.lessonsCount == 0
                       ? "–"
                       : teacher.rating.toStringAsFixed(1).replaceAll('.', ','),
                   label: "ocena",

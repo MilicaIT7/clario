@@ -96,8 +96,9 @@ class TeacherCard extends StatelessWidget {
                                 size: 15, color: Color(0xFFC9A96E)),
                             const SizedBox(width: 3),
                             SubtitleTextWidget(
-                              label:
-                                  "${rating.toStringAsFixed(1).replaceAll('.', ',')} · $lessonsCount časova",
+                              label: lessonsCount == 0
+                                  ? "Novi profesor"
+                                  : "${rating.toStringAsFixed(1).replaceAll('.', ',')} · $lessonsCount časova",
                               fontSize: 12,
                             ),
                           ],

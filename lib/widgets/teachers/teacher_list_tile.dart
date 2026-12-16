@@ -87,7 +87,9 @@ class TeacherListTile extends StatelessWidget {
                   size: 16, color: Color(0xFFC9A96E)),
               const SizedBox(width: 2),
               Text(
-                rating.toStringAsFixed(1).replaceAll('.', ','),
+                rating == 0
+                    ? "Novo"
+                    : rating.toStringAsFixed(1).replaceAll('.', ','),
                 style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,

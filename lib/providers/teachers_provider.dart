@@ -156,4 +156,15 @@ class TeachersProvider with ChangeNotifier {
     list.sort((a, b) => b.rating.compareTo(a.rating));
     return list;
   }
+
+  // Dodaje novog profesora ili menja postojećeg (ponuda profesora)
+  void upsertTeacher(TeacherModel teacher) {
+    final index = _teachers.indexWhere((t) => t.id == teacher.id);
+    if (index == -1) {
+      _teachers.add(teacher);
+    } else {
+      _teachers[index] = teacher;
+    }
+    notifyListeners();
+  }
 }

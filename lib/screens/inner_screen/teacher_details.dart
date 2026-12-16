@@ -85,8 +85,9 @@ class TeacherDetailsScreen extends StatelessWidget {
                         size: 18, color: Color(0xFFC9A96E)),
                     const SizedBox(width: 4),
                     SubtitleTextWidget(
-                      label:
-                          "${t.rating.toStringAsFixed(1).replaceAll('.', ',')} · ${t.lessonsCount} održanih časova",
+                      label: t.lessonsCount == 0
+                          ? "Novi profesor na Clariju"
+                          : "${t.rating.toStringAsFixed(1).replaceAll('.', ',')} · ${t.lessonsCount} održanih časova",
                       fontSize: 13,
                     ),
                   ],
