@@ -7,6 +7,8 @@ import 'package:clario/widgets/bookings/slot_picker_sheet.dart';
 import 'package:clario/widgets/subtitle_text.dart';
 import 'package:clario/widgets/teachers/teacher_card.dart';
 import 'package:clario/providers/viewed_recently_provider.dart';
+import 'package:clario/providers/bookings_provider.dart';
+import 'package:clario/providers/user_provider.dart';
 
 class SearchScreen extends StatefulWidget {
   static const routeName = "/SearchScreen";
@@ -99,6 +101,8 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final teachersProvider = Provider.of<TeachersProvider>(context);
+    final userId = Provider.of<UserProvider>(context).getUser?.id;
+    final bookingsProvider = Provider.of<BookingsProvider>(context);
     final subjects = teachersProvider.allSubjects;
     final cities = teachersProvider.allCities;
     final results = teachersProvider.filterTeachers(
@@ -250,7 +254,11 @@ class _SearchScreenState extends State<SearchScreen> {
                           price: t.price,
                           rating: t.rating,
                           lessonsCount: t.lessonsCount,
-                          freeFirstLesson: t.freeFirstLesson,
+                          freeFirstLesson: bookingsProvider.isFreeFirstFor(
+                            teacherOffersFree: t.freeFirstLesson,
+                            teacherId: t.id,
+                            studentId: userId,
+                          ),
                           inPerson: t.inPerson,
                           online: t.online,
                           onTap: () {

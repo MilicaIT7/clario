@@ -7,6 +7,8 @@ import 'package:clario/widgets/empty_state.dart';
 import 'package:clario/widgets/label_text.dart';
 import 'package:clario/widgets/subtitle_text.dart';
 import 'package:clario/widgets/title_text.dart';
+import 'package:clario/providers/bookings_provider.dart';
+import 'package:clario/providers/user_provider.dart';
 
 class TeacherDetailsScreen extends StatelessWidget {
   static const routeName = "/TeacherDetailsScreen";
@@ -45,6 +47,12 @@ class TeacherDetailsScreen extends StatelessWidget {
         ),
       );
     }
+    final userId = Provider.of<UserProvider>(context).getUser?.id;
+    final isFree = Provider.of<BookingsProvider>(context).isFreeFirstFor(
+      teacherOffersFree: t.freeFirstLesson,
+      teacherId: t.id,
+      studentId: userId,
+    );
 
     return Scaffold(
       appBar: AppBar(title: const Text("Profil profesora")),
@@ -83,7 +91,7 @@ class TeacherDetailsScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-                if (t.freeFirstLesson) ...[
+                if (isFree) ...[
                   const SizedBox(height: 12),
                   Container(
                     padding:
@@ -240,7 +248,7 @@ class TeacherDetailsScreen extends StatelessWidget {
                   children: [
                     const SubtitleTextWidget(label: "Cena", fontSize: 12),
                     Text(
-                      t.freeFirstLesson
+                      isFree
                           ? "Prvi čas besplatan"
                           : "${_formatPrice(t.price)} RSD",
                       style: const TextStyle(

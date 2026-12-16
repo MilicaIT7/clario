@@ -9,6 +9,8 @@ import 'package:clario/services/my_app_functions.dart';
 import 'package:clario/widgets/bookings/slot_picker_sheet.dart';
 import 'package:clario/widgets/empty_state.dart';
 import 'package:clario/widgets/teachers/teacher_card.dart';
+import 'package:clario/providers/bookings_provider.dart';
+import 'package:clario/providers/user_provider.dart';
 
 class ViewedRecentlyScreen extends StatelessWidget {
   static const routeName = "/ViewedRecentlyScreen";
@@ -17,6 +19,8 @@ class ViewedRecentlyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final viewedProvider = Provider.of<ViewedRecentlyProvider>(context);
+    final userId = Provider.of<UserProvider>(context).getUser?.id;
+    final bookingsProvider = Provider.of<BookingsProvider>(context);
     final teachersProvider =
         Provider.of<TeachersProvider>(context, listen: false);
 
@@ -69,7 +73,11 @@ class ViewedRecentlyScreen extends StatelessWidget {
                   price: t.price,
                   rating: t.rating,
                   lessonsCount: t.lessonsCount,
-                  freeFirstLesson: t.freeFirstLesson,
+                  freeFirstLesson: bookingsProvider.isFreeFirstFor(
+                    teacherOffersFree: t.freeFirstLesson,
+                    teacherId: t.id,
+                    studentId: userId,
+                  ),
                   inPerson: t.inPerson,
                   online: t.online,
                   onTap: () {

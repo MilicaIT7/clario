@@ -101,9 +101,10 @@ class _SlotPickerSheetState extends State<SlotPickerSheet> {
     return _slotDate(dayIndex, hour).isBefore(DateTime.now());
   }
 
-  void _confirm(bool isFree) {
+    void _confirm(bool isFree) {
     final bookingsProvider =
         Provider.of<BookingsProvider>(context, listen: false);
+    final user = Provider.of<UserProvider>(context, listen: false).getUser!;
     final messenger = ScaffoldMessenger.of(context);
 
     MyAppFunctions.showErrorOrWarningDialog(
@@ -115,6 +116,8 @@ class _SlotPickerSheetState extends State<SlotPickerSheet> {
         bookingsProvider.addBooking(
           BookingModel(
             id: DateTime.now().microsecondsSinceEpoch.toString(),
+            studentId: user.id,
+            studentName: user.name,
             teacherId: t.id,
             teacherName: t.name,
             subject: _subject,
@@ -153,8 +156,10 @@ class _SlotPickerSheetState extends State<SlotPickerSheet> {
   @override
   Widget build(BuildContext context) {
     final bookingsProvider = Provider.of<BookingsProvider>(context);
-    // Besplatan je samo prvi čas kod ovog profesora
-    final isFree = t.freeFirstLesson && !bookingsProvider.hasBookedWith(t.id);
+    final user = Provider.of<UserProvider>(context, listen: false).getUser!;
+    // Besplatan je samo prvi čas ovog učenika kod ovog profesora
+    final isFree = t.freeFirstLesson &&
+        !bookingsProvider.hasBookedWith(studentId: user.id, teacherId: t.id);
 
     bool isDisabled(String hour) =>
         _isMockTaken(_selectedDay, hour) ||

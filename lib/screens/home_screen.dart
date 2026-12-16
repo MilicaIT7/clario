@@ -124,10 +124,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final teachersProvider = Provider.of<TeachersProvider>(context);
 
     final isStudent = user?.role == "student";
+    final upcoming = bookingsProvider.upcomingFor(user?.id);
     final BookingModel? nextLesson =
-        isStudent && bookingsProvider.upcoming.isNotEmpty
-            ? bookingsProvider.upcoming.first
-            : null;
+        isStudent && upcoming.isNotEmpty ? upcoming.first : null;
 
     // Gost vidi sva 3 banera, prijavljeni bez "Prvi čas besplatan"
     final visibleBanners = user == null
@@ -381,7 +380,11 @@ class _HomeScreenState extends State<HomeScreen> {
                           subject: t.subjects.first,
                           price: t.price,
                           rating: t.rating,
-                          freeFirstLesson: t.freeFirstLesson,
+                          freeFirstLesson: bookingsProvider.isFreeFirstFor(
+                            teacherOffersFree: t.freeFirstLesson,
+                            teacherId: t.id,
+                            studentId: user?.id,
+                          ),
                           onTap: () => _openTeacher(t.id),
                         ),
                       ),

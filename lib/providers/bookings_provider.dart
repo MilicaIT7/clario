@@ -11,18 +11,22 @@ class BookingsProvider with ChangeNotifier {
   final List<BookingModel> _bookings = [
     BookingModel(
       id: "b1",
+      studentId: "u1",
+      studentName: "Milica Grujić",
       teacherId: "t1",
       teacherName: "Jelena Petrović",
       subject: "Matematika",
       date: _day(1, 17),
       durationMinutes: 60,
       online: false,
-      location: "Novi Sad",
+      location: "Bulevar oslobođenja 45, Novi Sad",
       price: 0,
       status: "Zakazan",
     ),
     BookingModel(
       id: "b2",
+      studentId: "u1",
+      studentName: "Milica Grujić",
       teacherId: "t2",
       teacherName: "Marko Ilić",
       subject: "Engleski jezik",
@@ -32,16 +36,19 @@ class BookingsProvider with ChangeNotifier {
       price: 1200,
       paymentMethod: "PayPal",
       status: "Zakazan",
+      meetingUrl: "https://meet.google.com/clario-engleski",
     ),
     BookingModel(
       id: "b3",
+      studentId: "u1",
+      studentName: "Milica Grujić",
       teacherId: "t3",
       teacherName: "Ana Kovačević",
       subject: "Programiranje",
       date: _day(-4, 14),
       durationMinutes: 90,
       online: false,
-      location: "Novi Sad",
+      location: "Narodnog fronta 12, Novi Sad",
       price: 2000,
       paymentMethod: "Lično",
       status: "Održan",
@@ -49,13 +56,15 @@ class BookingsProvider with ChangeNotifier {
     ),
     BookingModel(
       id: "b4",
+      studentId: "u1",
+      studentName: "Milica Grujić",
       teacherId: "t4",
       teacherName: "Stefan Jović",
       subject: "Hemija",
       date: _day(-9, 13),
       durationMinutes: 60,
       online: false,
-      location: "Niš",
+      location: "Obrenićeva 10, Niš",
       price: 1300,
       paymentMethod: "Lično",
       status: "Otkazan",
@@ -64,33 +73,57 @@ class BookingsProvider with ChangeNotifier {
 
   List<BookingModel> get getBookings => _bookings;
 
-  // Zakazani časovi koji tek dolaze, najbliži prvi
-  List<BookingModel> get upcoming {
+  BookingModel? findById(String id) {
+    for (final b in _bookings) {
+      if (b.id == id) return b;
+    }
+    return null;
+  }
+
+  // Svi časovi jednog učenika
+  List<BookingModel> bookingsForStudent(String? studentId) {
+    if (studentId == null) return [];
+    return _bookings.where((b) => b.studentId == studentId).toList();
+  }
+
+  // Zakazani časovi učenika koji tek dolaze, najbliži prvi
+  List<BookingModel> upcomingFor(String? studentId) {
     final now = DateTime.now();
-    final list = _bookings
+    final list = bookingsForStudent(studentId)
         .where((b) => b.status == "Zakazan" && b.date.isAfter(now))
         .toList();
     list.sort((a, b) => a.date.compareTo(b.date));
     return list;
   }
 
-  // Održani, otkazani i prošli časovi, najnoviji prvi
-  List<BookingModel> get past {
+  // Održani, otkazani i prošli časovi učenika, najnoviji prvi
+  List<BookingModel> pastFor(String? studentId) {
     final now = DateTime.now();
-    final list = _bookings
+    final list = bookingsForStudent(studentId)
         .where((b) => b.status != "Zakazan" || b.date.isBefore(now))
         .toList();
     list.sort((a, b) => b.date.compareTo(a.date));
     return list;
   }
 
-  // Da li je učenik već imao čas kod ovog profesora
-  bool hasBookedWith(String teacherId) {
-    return _bookings
-        .any((b) => b.teacherId == teacherId && b.status != "Otkazan");
+  // Časovi učenika na kojima postoji materijal, najnoviji prvi
+  List<BookingModel> materialsFor(String? studentId) {
+    final list = bookingsForStudent(studentId)
+        .where((b) => b.materialUrl != null)
+        .toList();
+    list.sort((a, b) => b.date.compareTo(a.date));
+    return list;
   }
 
-  // Da li je termin kod profesora već zauzet
+  // Da li je učenik već imao (neotkazan) čas kod ovog profesora
+  bool hasBookedWith({required String studentId, required String teacherId}) {
+    return _bookings.any((b) =>
+        b.studentId == studentId &&
+        b.teacherId == teacherId &&
+        b.status != "Otkazan");
+  }
+
+  // Da li je termin kod profesora već zauzet (kod bilo kog učenika)
   bool isSlotTaken(String teacherId, DateTime date) {
     return _bookings.any((b) =>
         b.teacherId == teacherId &&
@@ -104,12 +137,19 @@ class BookingsProvider with ChangeNotifier {
   }
 
   void cancelBooking(String bookingId) {
-    for (final b in _bookings) {
-      if (b.id == bookingId) {
-        b.status = "Otkazan";
-        break;
-      }
-    }
+    final b = findById(bookingId);
+    if (b != null) b.status = "Otkazan";
     notifyListeners();
+  }
+
+  // Da li je prvi čas kod profesora besplatan za ovog korisnika
+  bool isFreeFirstFor({
+    required bool teacherOffersFree,
+    required String teacherId,
+    String? studentId,
+  }) {
+    if (!teacherOffersFree) return false;
+    if (studentId == null) return true; // gost vidi ponudu
+    return !hasBookedWith(studentId: studentId, teacherId: teacherId);
   }
 }

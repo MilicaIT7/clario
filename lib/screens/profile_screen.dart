@@ -9,6 +9,8 @@ import 'package:clario/screens/bookings_screen.dart';
 import 'package:clario/screens/inner_screen/viewed_recently.dart';
 import 'package:clario/services/my_app_functions.dart';
 import 'package:clario/widgets/title_text.dart';
+import 'package:clario/providers/viewed_recently_provider.dart';
+import 'package:clario/screens/inner_screen/materials_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -21,20 +23,25 @@ class ProfileScreen extends StatelessWidget {
     final isStudent = user?.role == "student";
     final isTeacher = user?.role == "teacher";
 
-    final upcomingCount = bookingsProvider.upcoming.length;
-    final heldCount =
-        bookingsProvider.getBookings.where((b) => b.status == "Održan").length;
-    final materialsCount = bookingsProvider.getBookings
-        .where((b) => b.materialUrl != null)
+    final upcomingCount = bookingsProvider.upcomingFor(user?.id).length;
+    final heldCount = bookingsProvider
+        .pastFor(user?.id)
+        .where((b) => b.status == "Održan")
         .length;
+    final materialsCount = bookingsProvider.materialsFor(user?.id).length;
 
     void logout() {
+      final viewedProvider =
+          Provider.of<ViewedRecentlyProvider>(context, listen: false);
       MyAppFunctions.showErrorOrWarningDialog(
         context: context,
         isError: false,
         subtitle: "Da li želiš da se odjaviš?",
         confirmText: "Odjavi se",
-        fct: () => userProvider.logout(),
+        fct: () {
+          viewedProvider.clearViewed();
+          userProvider.logout();
+        },
       );
     }
 
@@ -85,10 +92,11 @@ class ProfileScreen extends StatelessWidget {
                       Navigator.pushNamed(context, BookingsScreen.routeName),
                 ),
               if (isStudent || isTeacher)
-                _MenuItem(
+                 _MenuItem(
                   icon: Icons.menu_book_outlined,
                   text: "Nastavni materijali",
-                  onTap: () {},
+                  onTap: () =>
+                      Navigator.pushNamed(context, MaterialsScreen.routeName),
                 ),
               if (user == null || isStudent)
                 _MenuItem(
