@@ -9,6 +9,9 @@ import 'package:clario/screens/search_screen.dart';
 import 'package:clario/screens/teacher/teacher_home_screen.dart';
 import 'package:clario/screens/teacher/teacher_lessons_screen.dart';
 import 'package:clario/screens/teacher/teacher_offer_screen.dart';
+import 'package:clario/screens/admin/admin_offers_screen.dart';
+import 'package:clario/screens/admin/admin_slots_screen.dart';
+import 'package:clario/screens/admin/admin_users_screen.dart';
 
 class _Tab {
   const _Tab(this.label, this.icon, this.selectedIcon, this.screen);
@@ -31,6 +34,19 @@ class _RootScreenState extends State<RootScreen> {
   String? _lastRole;
 
   List<_Tab> _tabsFor(String? role) {
+    // Administrator
+    if (role == "admin") {
+      return const [
+        _Tab("Korisnici", Icons.people_outline_rounded, Icons.people_rounded,
+            AdminUsersScreen()),
+        _Tab("Ponude", Icons.co_present_outlined, Icons.co_present_rounded,
+            AdminOffersScreen()),
+        _Tab("Termini", Icons.schedule_outlined, Icons.schedule_rounded,
+            AdminSlotsScreen()),
+        _Tab("Profil", Icons.person_outline_rounded, Icons.person_rounded,
+            ProfileScreen()),
+      ];
+    }
     // Profesor
     if (role == "teacher") {
       return [

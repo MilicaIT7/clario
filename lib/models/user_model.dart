@@ -6,7 +6,8 @@ class UserModel {
   final String email;
   final String role; // "student", "teacher" ili "admin"
   final Uint8List? imageBytes;
-  String? teacherId; 
+  String? teacherId; // za profesora: id njegovog profila u ponudi
+  bool active; // admin može da deaktivira nalog
 
   UserModel({
     required this.id,
@@ -15,7 +16,25 @@ class UserModel {
     required this.role,
     this.imageBytes,
     this.teacherId,
+    this.active = true,
   });
+
+  UserModel copyWith({
+    String? name,
+    String? email,
+    Uint8List? imageBytes,
+    bool removeImage = false,
+  }) {
+    return UserModel(
+      id: id,
+      name: name ?? this.name,
+      email: email ?? this.email,
+      role: role,
+      imageBytes: removeImage ? null : (imageBytes ?? this.imageBytes),
+      teacherId: teacherId,
+      active: active,
+    );
+  }
 
   String get roleLabel {
     switch (role) {

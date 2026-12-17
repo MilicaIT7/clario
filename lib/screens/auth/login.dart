@@ -9,6 +9,7 @@ import 'package:clario/services/my_app_functions.dart';
 import 'package:clario/widgets/label_text.dart';
 import 'package:clario/widgets/subtitle_text.dart';
 import 'package:clario/widgets/title_text.dart';
+import 'package:clario/screens/auth/forgot_password.dart';
 
 class LoginScreen extends StatefulWidget {
   static const routeName = "/LoginScreen";
@@ -151,7 +152,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
-                    onPressed: () {},
+                    onPressed: () => Navigator.pushNamed(
+                        context, ForgotPasswordScreen.routeName),
                     style: TextButton.styleFrom(
                       foregroundColor: AppColors.textMuted,
                     ),

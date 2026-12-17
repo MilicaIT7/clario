@@ -167,4 +167,28 @@ class TeachersProvider with ChangeNotifier {
     }
     notifyListeners();
   }
+
+  // Admin uklanja ponudu profesora
+  void removeTeacher(String teacherId) {
+    _teachers.removeWhere((t) => t.id == teacherId);
+    notifyListeners();
+  }
+
+  // Admin uklanja jedan termin profesora
+  void removeHour(String teacherId, String hour) {
+    final index = _teachers.indexWhere((t) => t.id == teacherId);
+    if (index == -1) return;
+    final t = _teachers[index];
+    _teachers[index] =
+        t.copyWith(hours: t.hours.where((h) => h != hour).toList());
+    notifyListeners();
+  }
+
+  // Kad profesor promeni ime u ličnim podacima
+  void renameTeacher(String teacherId, String name) {
+    final index = _teachers.indexWhere((t) => t.id == teacherId);
+    if (index == -1) return;
+    _teachers[index] = _teachers[index].copyWith(name: name);
+    notifyListeners();
+  }
 }

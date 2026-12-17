@@ -28,4 +28,22 @@ class TeacherModel {
     required this.bio,
     required this.createdAt,
   });
+
+  TeacherModel copyWith({String? name, List<String>? hours}) {
+    return TeacherModel(
+      id: id,
+      name: name ?? this.name,
+      subjects: subjects,
+      city: city,
+      price: price,
+      rating: rating,
+      lessonsCount: lessonsCount,
+      freeFirstLesson: freeFirstLesson,
+      inPerson: inPerson,
+      online: online,
+      hours: hours ?? this.hours,
+      bio: bio,
+      createdAt: createdAt,
+    );
+  }
 }

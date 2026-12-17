@@ -12,6 +12,7 @@ import 'package:clario/screens/inner_screen/viewed_recently.dart';
 import 'package:clario/screens/teacher/teacher_lessons_screen.dart';
 import 'package:clario/services/my_app_functions.dart';
 import 'package:clario/widgets/title_text.dart';
+import 'package:clario/screens/inner_screen/personal_data_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -121,7 +122,8 @@ class ProfileScreen extends StatelessWidget {
                 _MenuItem(
                   icon: Icons.person_outline_rounded,
                   text: "Lični podaci",
-                  onTap: () {},
+                  onTap: () => Navigator.pushNamed(
+                      context, PersonalDataScreen.routeName),
                 ),
                 _MenuItem(
                   icon: Icons.logout_rounded,

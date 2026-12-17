@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:clario/models/user_model.dart';
 
@@ -44,6 +45,12 @@ class UserProvider with ChangeNotifier {
   UserModel? get getUser => _user;
   bool get isLoggedIn => _user != null;
 
+  // Svi korisnici (za admina)
+  List<UserModel> get allUsers => _accounts.map((a) => a.user).toList();
+
+  int _indexOf(String userId) =>
+      _accounts.indexWhere((a) => a.user.id == userId);
+
   _Account? _findAccount(String email) {
     final e = email.trim().toLowerCase();
     for (final a in _accounts) {
@@ -51,6 +58,8 @@ class UserProvider with ChangeNotifier {
     }
     return null;
   }
+
+  bool emailExists(String email) => _findAccount(email) != null;
 
   // Vraća poruku o grešci ili null ako je prijava uspela
   String? login({required String email, required String password}) {
@@ -60,6 +69,9 @@ class UserProvider with ChangeNotifier {
     }
     if (account.password != password) {
       return "Pogrešna lozinka.";
+    }
+    if (!account.user.active) {
+      return "Nalog je deaktiviran. Obrati se administratoru.";
     }
     _user = account.user;
     notifyListeners();
@@ -77,19 +89,57 @@ class UserProvider with ChangeNotifier {
     return null;
   }
 
+  // Izmena ličnih podataka prijavljenog korisnika
+  String? updateProfile({
+    required String name,
+    required String email,
+    Uint8List? imageBytes,
+    bool removeImage = false,
+  }) {
+    final current = _user;
+    if (current == null) return "Nisi prijavljen.";
+    final other = _findAccount(email);
+    if (other != null && other.user.id != current.id) {
+      return "Nalog sa ovom email adresom već postoji.";
+    }
+    final index = _indexOf(current.id);
+    final updated = current.copyWith(
+      name: name,
+      email: email,
+      imageBytes: imageBytes,
+      removeImage: removeImage,
+    );
+    _accounts[index] = _Account(updated, _accounts[index].password);
+    _user = updated;
+    notifyListeners();
+    return null;
+  }
+
   void setUser(UserModel user) {
     _user = user;
     notifyListeners();
   }
 
-  void logout() {
-    _user = null;
+  void setTeacherId(String teacherId) {
+    _user?.teacherId = teacherId;
     notifyListeners();
   }
 
-  // Povezuje prijavljenog profesora sa njegovim profilom u ponudi
-  void setTeacherId(String teacherId) {
-    _user?.teacherId = teacherId;
+  // Admin 
+
+  void setActive(String userId, bool active) {
+    final index = _indexOf(userId);
+    if (index != -1) _accounts[index].user.active = active;
+    notifyListeners();
+  }
+
+  void deleteUser(String userId) {
+    _accounts.removeWhere((a) => a.user.id == userId);
+    notifyListeners();
+  }
+
+  void logout() {
+    _user = null;
     notifyListeners();
   }
 }

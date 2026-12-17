@@ -15,6 +15,8 @@ import 'package:clario/screens/inner_screen/viewed_recently.dart';
 import 'package:clario/screens/root_screen.dart';
 import 'package:clario/screens/search_screen.dart';
 import 'package:clario/screens/teacher/teacher_lessons_screen.dart';
+import 'package:clario/screens/auth/forgot_password.dart';
+import 'package:clario/screens/inner_screen/personal_data_screen.dart';
 
 void main() {
   runApp(const MyApp());
@@ -52,6 +54,10 @@ class MyApp extends StatelessWidget {
           MaterialsScreen.routeName: (context) => const MaterialsScreen(),
           TeacherLessonsScreen.routeName: (context) =>
               const TeacherLessonsScreen(),
+          ForgotPasswordScreen.routeName: (context) =>
+              const ForgotPasswordScreen(),
+          PersonalDataScreen.routeName: (context) =>
+              const PersonalDataScreen(),
         },
       ),
     );
